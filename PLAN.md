@@ -440,16 +440,54 @@ across reviews.
 1. **What the signature attests.** The wording the department uses for the second
    statistician's sign-off decides the last lines of `SIGNOFF.md`. This plan does not
    know it.
+
+   **Answer (3 December 2026).** It is not a real signature. There is no wording to
+   attest. "Sign-off" names what the pack should enable: the reviewer should be more
+   comfortable signing off on the code than without the structured AI support.
+
+   What follows for the record, to confirm with the draft of the standard: it attests
+   nothing. It keeps `reviewer:` and `date:`, as `DISPOSITIONS.md` does, and has no
+   `signed:` line.
 2. **The own pass**: required, recommended, or only an arm of the pilot?
+
+   **Answer (3 December 2026).** Recommended. The path asks for it. The record states
+   `yes` or `no`, and the gate accepts either. The pilot can still compare reviews
+   with and without it.
 3. **The minimum table**: adopt, change, or leave out of the first version? Who sets a
    product's risk, and is `final-product-risk` the field?
+
+   **Answer (3 December 2026).** Adopt the table in the first version, marked
+   provisional until it has been tried on a real job in the map milestone. The risk is
+   the product's `final-product-risk`, which its author sets in the front matter. The
+   statistician who asks for the review can override it in the assignment. Empty in
+   both means the risk is not stated: the high-risk rule does not apply, and the pack
+   says so under Limits.
+
+   What follows: the assignment has no risk line today. It gains one that the intake
+   scan reads (suite integration).
 4. **Granularity**: a decision on every `primary` and `supporting` row, or on
    `primary` rows only for a short product?
+
+   **Answer (3 December 2026).** A decision on every `primary` and `supporting` row,
+   at every size. `peripheral` rows get none.
 5. **A map without a review**: may the map be built after the document and
    code-and-data stages alone, as a cheap product of its own?
+
+   **Answer (3 December 2026).** Yes, as a later milestone of its own. The standard
+   says the map can stand alone. The first version builds it from a finished review
+   only: a stand-alone map needs a result map keyed on printed tables, figures and
+   numbers in place of statement rows.
 6. **Names**: `stats-signoff`, `REVIEW_MAP`, `EVIDENCE`, `SIGNOFF`.
+
+   **Answer (3 December 2026).** `stats-signoff`, `REVIEW_MAP` and `EVIDENCE` stay. The
+   reviewer's record is `REVIEW_RECORD.md`, so that nobody who finds it beside the
+   product reads it as a signed document or as the form. Read `SIGNOFF.md` as
+   `REVIEW_RECORD.md` everywhere in this plan.
 7. **Where the standard is published**: in this public repository (the default here),
    or internally first.
+
+   **Answer (3 December 2026).** In this repository, marked as a draft: a proposal not
+   yet tried on a review. It names no department and carries no internal wording.
 
 ## Sources
 
