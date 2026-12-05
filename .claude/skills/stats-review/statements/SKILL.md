@@ -3,9 +3,10 @@ name: statements
 description: >-
   Third review stage: build the statement ledger, one row per load-bearing statement
   of the product (result, calculation, planning assumption, specification or
-  interpretation), recording how central it is, whether it holds, what survives, what
-  is not established and the strongest defence; and draft the answers to the
-  questions in the assignment. Records what is true; rates nothing.
+  interpretation), recording how central it is, whether it holds, whether a row that
+  does not hold rests on an error or on reach, what survives, what is not established
+  and the strongest defence; and draft the answers to the questions in the
+  assignment. Records what is true; rates nothing.
 ---
 
 # Statements
@@ -41,11 +42,13 @@ and `analysis/statements/statement-ledger.csv` (template
 `../assets/statement-ledger.csv`). For a short product keep at most 15 rows: fold
 statements that stand or fall together into one row:
 
-`row_id | kind | statement | location | centrality | holds | kernel | not_established |
-strongest_defence | defence_tested | status | evidence`
+`row_id | kind | statement | location | centrality | holds | ground | kernel |
+not_established | strongest_defence | defence_tested | status | evidence`
 
 IDs run `ST01, ST02, …`. One sentence becomes several rows when its parts stand on
-different evidence; each row quotes the sentence.
+different evidence; each row quotes the sentence. A statement the product repeats
+(summary, body, conclusion) is one row: quote the strongest wording, take the highest
+centrality and give every location.
 
 - **`kind`**:
   - `result`: an estimate, a test result or a descriptive number the product reports;
@@ -83,6 +86,20 @@ different evidence; each row quotes the sentence.
     the result, or contradicted by a governing document or by the product itself; an
     interpretation needs evidence the product does not have. This is the finding, not
     a softer one, because the burden is the product's.
+- **`ground`** says why a row does not hold. The author corrects an error; a reach is
+  theirs to source, qualify or argue:
+  - `error`: a check contradicts the statement: a number that does not reproduce or
+    recompute, arithmetic that does not add up, a value that differs from its source or
+    from the governing document, code that does not implement the printed
+    specification, the product contradicting itself;
+  - `reach`: nothing contradicts the statement, but it asserts more than its support
+    delivers: an assumption with no source, or with a source for another population; a
+    conclusion wider than its analysis; a specification that is incomplete or
+    ambiguous; a result that cannot be verified from what was delivered;
+  - `none`: exactly when the row `holds`.
+
+  Where an error and a reach both decide a row, write `error` if the error alone would
+  narrow or fail it, and name both in `not_established`.
 - **`kernel`**: what the evidence does support, stated as what it is (for `not
   established`, the weaker statement that survives, or "none"). **`not_established`**:
   what the statement asserts beyond the kernel. Both are written so a reader can quote
@@ -104,7 +121,8 @@ window, a block size, a planning value in a caption), the row for that element r
 which version the code implements and whether the other is an isolated slip. If the
 code and every other mention agree, the element `holds` and the slip is a finding on a
 row that holds; if the versions compete (the code uses one, the protocol the other),
-the element is `not established` until the statistician says which is meant.
+the element is `not established`, ground `error`, until the statistician says which is
+meant.
 
 **A plan is judged as a plan.** A SAP or protocol specification is not "not
 established" because no data exist yet; it is judged on completeness, clarity,
@@ -115,6 +133,17 @@ and its assumptions, not on whether the trial will recruit.
 statement; equally, do not inflate a narrower-but-true statement into one not
 established. A defence that accounts for the evidence resolves the attack or narrows
 it.
+
+**Cases with their own rule.** Open `../references/statement-grading-cases.md` and
+grade by its rule whenever a row is one of these:
+
+| The statement | Its case |
+|---|---|
+| is presented as conjecture and used nowhere as a finding | a stated conjecture |
+| is a sample size, power, detectable effect or precision under stated planning values | a number conditional on stated planning values |
+| explains a result or carries it beyond the study, argued from the literature and context | an interpretation argued from context |
+| appears in the summary, abstract or conclusion without a limit the body states | a qualifier the summary drops |
+| says a difference, effect, risk or interaction is absent, negligible or acceptable, or reports "no significant difference" in the summary with no size beside it | a statement of no difference |
 
 ## The work
 
@@ -131,6 +160,8 @@ it.
    independent literature, `../references/literature-protocol.md`); design validity;
    whether a conclusion reaches beyond its evidence (a non-significant difference
    read as equivalence, a subgroup read as an effect, an association read as cause).
+   A statement of no difference is tested on its interval against a margin recorded
+   before the interval is computed, never on power.
 4. **Try to overturn your own verdict**, in whichever direction it runs: for each
    primary statement, run one defensible challenge that could reverse the row and
    record the result.
@@ -154,6 +185,6 @@ answered`. The verdict stage decides the final answers.
 
 `review/statements-REPORT.md` from `../assets/report-template.md`: findings `S1, S2, …`,
 then the supportable version of each primary statement, the statement ledger table
-(with `Centrality` and `Holds` columns; later tools read them), the statement-test
-matrix and the draft answers. New anomalies or computations needed go back to
+(with `Centrality`, `Holds` and `Ground` columns; later tools read them), the
+statement-test matrix and the draft answers. New anomalies or computations needed go back to
 `code-and-data`; once they land, refresh the affected rows before the challenge.

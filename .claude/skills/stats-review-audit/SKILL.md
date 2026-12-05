@@ -139,7 +139,7 @@ audit found", "on re-examination") and for bare section numbers or row IDs used 
 nouns; anything left becomes a TEXT item. Then set the first word of the synthesis
 header line:
 
-`Verification: TRUSTWORTHY | OPEN | UNSOUND · <n> not established / <n> narrower / <n> hold`
+`Verification: TRUSTWORTHY | OPEN | UNSOUND · <e> error (<n> not established, <n> narrower) · <r> reach (<n> not established, <n> narrower) · <h> hold`
 
 `Verification:` rates the review's own evidence, never the product. `TRUSTWORTHY`:
 every load-bearing script re-ran clean in this audit and matches the reports and, where

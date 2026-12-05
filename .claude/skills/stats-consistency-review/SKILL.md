@@ -71,11 +71,15 @@ skill's directory.
      **change**: from the mapped findings' `where:` (`text`, `code`, `text and code`;
      `none` only for a pure question). **clarification: yes** when a mapped finding's
      `where:` is `unresolved` or the fix needs the author's decision.
-   - **General comments**: two to five sentences: the overall state of the product
-     and the highest-priority risk, conveying the synthesis's bottom line, led by the
-     same finding and no softer than it. They may state what was confirmed when the
-     assignment asked for confirmation ("the sample size of 270 is reproduced by an
-     independent calculation").
+   - **General comments**: two to six sentences. First what the product establishes,
+     with its main numbers, following the synthesis's bottom line ("the sample size of
+     270 is reproduced by an independent calculation"); then the highest-priority
+     risk, led by the same finding as the synthesis and no softer than it. Keep apart
+     what a check contradicts (a number that does not recompute, text and code that
+     disagree; ground `error` in the synthesis) and what reaches beyond its support (a
+     planning value without a source, a conclusion wider than its analysis; ground
+     `reach`): the author corrects the first and sources, qualifies or argues the
+     second. Never one tally of both.
    - **Answers**: one block per assignment question, from the synthesis's answers,
      in the reviewer's voice, direct ("Yes, …", "No, …", "It depends on …, which the
      product does not state"). Keep each answer's `status:` line.
@@ -192,7 +196,7 @@ date: <yyyy-mm-dd>
 
 ## General comments
 
-<two to five sentences>
+<two to six sentences>
 
 ## Issues
 

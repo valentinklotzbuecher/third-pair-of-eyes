@@ -30,11 +30,16 @@ ample units and no null carries weight.
   achieved or planned N, compared in the claim's own units with the planning effect and
   with effects the literature makes plausible: "this design could detect X; the
   plausible effect is Y" (`../../references/methods/cohen_1988_effect_sizes.md`).
-- **Nulls.** A non-significant result is informative only for the range its interval
-  excludes. "No difference", "no effect" or "comparable" needs an equivalence or
-  non-inferiority argument with a stated margin (`../../references/methods/eggers_tunon_dafoe_2024_placebo_tests.md`
-  for the equivalence logic); otherwise the text says what the data cannot exclude,
-  with the interval (Altman and Bland 1995).
+- **Nulls.** A non-significant result rules out only what its interval excludes. "No
+  difference", "no effect" or "comparable" is a statement of no difference, graded on
+  the interval against a margin (`../../references/statement-grading-cases.md`; the test
+  in `../../references/methods/fitzgerald_2026_equivalence_testing.md`, the same logic
+  for balance and placebo tests in
+  `../../references/methods/eggers_tunon_dafoe_2024_placebo_tests.md`). Beside the
+  detectable effect, report the interval that matches the test and its outer bound in
+  the outcome's units; the detectable effect never decides what a null rules out.
+  Without a margin the text says what the data cannot exclude, with the interval
+  (Altman and Bland 1995).
 - **Exaggeration.** For a significant estimate from a low-powered design, the expected
   exaggeration ratio and the chance of a wrong sign at a plausible true effect
   (`../../references/methods/gelman_carlin_2014_type_ms.md`), stated where the product
@@ -64,5 +69,6 @@ ample units and no null carries weight.
 Lead with what the design could detect against the plausible effect, how each null is
 worded, and where large-sample inference is relied on with too few units. Account for
 coverage. Record every power and precision threat under `## Leads for later stages`
-for `statements`, whether or not the result is a null: the detectable-effect
-comparison decides whether a null is informative.
+for `statements`, whether or not the result is a null: the interval's outer bound
+against the margin decides what a null rules out; the detectable effect says only what
+the design could find.

@@ -93,7 +93,7 @@ MODULE_WALK = "\n".join(
 SYNTHESIS = """\
 # Synthesis — Example trial (ex26Test1, rev. 100)
 
-Verification: OPEN · 1 not established / 0 narrower / 1 hold
+Verification: OPEN · 0 error (0 not established, 0 narrower) · 1 reach (1 not established, 0 narrower) · 1 hold
 
 ## Status
 
@@ -109,10 +109,10 @@ None.
 
 ## Statement ledger
 
-| Statement (location) | Kind | Centrality | Holds | Kernel | Not established | Strongest defence | Status |
-|---|---|---|---|---|---|---|---|
-| "100 participants give 80% power" (Summary, p. 1; ST01) | calculation | primary | holds | 100 gives 80% | — | — | settled |
-| "control rate 0.40" (p. 2; ST02) | assumption | supporting | not established | none | the rate's source | pilot data | settled |
+| Statement (location) | Kind | Centrality | Holds | Ground | Kernel | Not established | Strongest defence | Status |
+|---|---|---|---|---|---|---|---|---|
+| "100 participants give 80% power" (Summary, p. 1; ST01) | calculation | primary | holds | none | 100 gives 80% | — | — | settled |
+| "control rate 0.40" (p. 2; ST02) | assumption | supporting | not established | reach | none | the rate's source | pilot data | settled |
 
 ## Recomputation table
 
@@ -189,9 +189,9 @@ def make_job(root, ptype="sse", mode="none", npf="dat/calc.rds (saved simulation
     for s in ("document", "code-and-data"):
         write(f"{j}/review/{s}-REPORT.md", rep)
     write(f"{j}/review/statements-REPORT.md", rep + textwrap.dedent("""
-        | Statement | Centrality | Holds |
-        |---|---|---|
-        | 100 participants | primary | holds |
+        | Statement | Centrality | Holds | Ground |
+        |---|---|---|---|
+        | 100 participants | primary | holds | none |
         """))
     write(f"{j}/review/challenge-REPORT.md",
           "# Challenge\n\n(a) r\n(b) e\n(c) c\n(d) n\n(e) a\n(f) n\n(g) c\n")
@@ -234,12 +234,12 @@ def make_job(root, ptype="sse", mode="none", npf="dat/calc.rds (saved simulation
           "id,assumption,value,location,source_cited,source_checked,warrant,effect_on_N,artifact,note\n"
           "A1,control rate,0.40,p. 2,none,no,UNANCHORED,+20 at 0.35,work/logs/ss.log,\n")
     write(f"{ast}/statement-ledger.csv",
-          "row_id,kind,statement,location,centrality,holds,kernel,not_established,"
+          "row_id,kind,statement,location,centrality,holds,ground,kernel,not_established,"
           "strongest_defence,defence_tested,status,evidence\n"
-          "ST01,calculation,100 participants give 80% power,p. 1,primary,holds,100 gives 80%,,,"
-          "no,settled,work/logs/ss.log\n"
-          "ST02,assumption,control rate 0.40,p. 2,supporting,not established,none,the source,"
-          "pilot data,no,settled,assumption-ledger\n")
+          "ST01,calculation,100 participants give 80% power,p. 1,primary,holds,none,"
+          "100 gives 80%,,,no,settled,work/logs/ss.log\n"
+          "ST02,assumption,control rate 0.40,p. 2,supporting,not established,reach,none,"
+          "the source,pilot data,no,settled,assumption-ledger\n")
     write(f"{ast}/questions.csv",
           "q_id,question,answer,basis,status,evidence\n"
           "Q1,Is the sample size driven mainly by the treatment effect?,Yes,ST01,answered,log\n"

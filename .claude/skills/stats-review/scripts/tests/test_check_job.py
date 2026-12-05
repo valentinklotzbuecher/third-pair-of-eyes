@@ -153,29 +153,89 @@ def test_quick_depth_needs_no_challenge(tmp_path, capsys):
     assert code == 0 and "WARN" in out
 
 
+HEADER_COUNTS = ("0 error (0 not established, 0 narrower) · 1 reach (1 not established, "
+                 "0 narrower) · 1 hold")
+MOVED_COUNTS = ("0 error (0 not established, 0 narrower) · 2 reach (1 not established, "
+                "1 narrower) · 0 hold")
+HELD_ROW = "| primary | holds | none | 100 gives 80% | — | — | settled |"
+
+
 def test_synthesis_counts_must_match_ledger(job, capsys):
-    edit(os.path.join(job, "SYNTHESIS.md"), "1 not established / 0 narrower / 1 hold",
-         "0 not established / 0 narrower / 2 hold")
+    edit(os.path.join(job, "SYNTHESIS.md"), HEADER_COUNTS,
+         "0 error (0 not established, 0 narrower) · 0 reach (0 not established, 0 narrower) "
+         "· 2 hold")
     code, out = gate(job, "verdict", capsys)
     assert code == 1 and "header counts" in out
 
 
+def test_header_counts_error_and_reach_apart(job, capsys):
+    """The same row counted under the other ground is a wrong header."""
+    edit(os.path.join(job, "SYNTHESIS.md"), HEADER_COUNTS,
+         "1 error (1 not established, 0 narrower) · 0 reach (0 not established, 0 narrower) "
+         "· 1 hold")
+    code, out = gate(job, "verdict", capsys)
+    assert code == 1 and "header counts" in out and "1 reach not established" in out
+
+
+def test_header_totals_are_sums(job, capsys):
+    edit(os.path.join(job, "SYNTHESIS.md"), HEADER_COUNTS,
+         "0 error (0 not established, 0 narrower) · 2 reach (1 not established, 0 narrower) "
+         "· 1 hold")
+    code, out = gate(job, "verdict", capsys)
+    assert code == 1 and "not the sums" in out
+
+
+def test_old_header_form_fails(job, capsys):
+    edit(os.path.join(job, "SYNTHESIS.md"), HEADER_COUNTS,
+         "1 not established / 0 narrower / 1 hold")
+    code, out = gate(job, "verdict", capsys)
+    assert code == 1 and "<e> error" in out
+
+
 def test_verdict_may_move_a_row_that_names_its_evidence(job, capsys):
     p = os.path.join(job, "SYNTHESIS.md")
-    edit(p, "1 not established / 0 narrower / 1 hold", "1 not established / 1 narrower / 0 hold")
-    edit(p, "| primary | holds | 100 gives 80% | — | — | settled |",
-         "| primary | narrower | 100 gives 80% at the stated rate | moved: work/logs/rate.log | — | settled |")
+    edit(p, HEADER_COUNTS, MOVED_COUNTS)
+    edit(p, HELD_ROW,
+         "| primary | narrower | reach | 100 gives 80% at the stated rate "
+         "| moved: work/logs/rate.log | — | settled |")
     code, out = gate(job, "verdict", capsys)
     assert code == 0, out
 
 
 def test_moved_row_must_name_its_evidence(job, capsys):
     p = os.path.join(job, "SYNTHESIS.md")
-    edit(p, "1 not established / 0 narrower / 1 hold", "1 not established / 1 narrower / 0 hold")
-    edit(p, "| primary | holds | 100 gives 80% | — | — | settled |",
-         "| primary | narrower | 100 gives 80% at the stated rate | — | — | settled |")
+    edit(p, HEADER_COUNTS, MOVED_COUNTS)
+    edit(p, HELD_ROW,
+         "| primary | narrower | reach | 100 gives 80% at the stated rate | — | — | settled |")
     code, out = gate(job, "verdict", capsys)
     assert code == 1 and "moves from 'holds' to 'narrower'" in out
+
+
+def test_synthesis_table_needs_ground(job, capsys):
+    p = os.path.join(job, "SYNTHESIS.md")
+    edit(p, "| Holds | Ground | Kernel |", "| Holds | Basis | Kernel |")
+    code, out = gate(job, "verdict", capsys)
+    assert code == 1 and "no Ground column" in out
+
+
+def test_ground_is_none_exactly_when_a_row_holds(job, capsys):
+    p = os.path.join(job, "SYNTHESIS.md")
+    edit(p, HELD_ROW, "| primary | holds | reach | 100 gives 80% | — | — | settled |")
+    code, out = gate(job, "verdict", capsys)
+    assert code == 1 and "Ground is `none` exactly when the row holds" in out
+    led = os.path.join(job, "analysis/statements/statement-ledger.csv")
+    edit(led, "supporting,not established,reach,", "supporting,not established,none,")
+    code, out = gate(job, "statements", capsys)
+    assert code == 1 and "ground is `none` exactly when the row holds" in out
+
+
+def test_ledger_ground_enum_and_report_table(job, capsys):
+    led = os.path.join(job, "analysis/statements/statement-ledger.csv")
+    edit(led, "supporting,not established,reach,", "supporting,not established,doubt,")
+    edit(os.path.join(job, "review/statements-REPORT.md"),
+         "| Statement | Centrality | Holds | Ground |", "| Statement | Centrality | Holds | Why |")
+    code, out = gate(job, "statements", capsys)
+    assert code == 1 and "'doubt'" in out and "Centrality, Holds and Ground" in out
 
 
 def test_synthesis_sections_in_order(job, capsys):

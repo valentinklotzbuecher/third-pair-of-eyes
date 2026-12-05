@@ -55,22 +55,25 @@ code-and-data
       {SOURCED, DERIVED, CONTESTED, TRANSPORTED, UNANCHORED, CONVENIENCE},
       `effect_on_N` filled for every row not SOURCED.
 statements
-  S1  review/statements-REPORT.md passes R1 and has a table with `Centrality` and
-      `Holds` columns.
+  S1  review/statements-REPORT.md passes R1 and has a table with `Centrality`,
+      `Holds` and `Ground` columns.
   S2  analysis/statements/statement-ledger.csv: columns; unique `ST` IDs; enums for
-      kind, centrality, holds, status; kernel and evidence filled; not_established
-      filled unless holds = holds; at least one primary row.
+      kind, centrality, holds, ground, status; ground is `none` exactly when holds =
+      holds; kernel and evidence filled; not_established filled unless holds =
+      holds; at least one primary row.
   S3  analysis/statements/questions.csv has one row per assignment question, `status`
       in {answered, partly answered, cannot be answered from the materials}.
 challenge (depth standard and full only)
   X1  review/challenge-REPORT*.md exists with sections (a) to (g).
 verdict
   V2  SYNTHESIS.md within its length limit (see Proportion in ../SKILL.md).
-  V1  SYNTHESIS.md: title, header line `Verification: <word> · <n> not established /
-      <n> narrower / <n> hold` matching the ledger counts; the required sections in
-      order; the statement-ledger table carries every ledger ID, with valid Holds;
-      every `### F` finding has `bears on:`, `where:` (text | code | text and code |
-      unresolved), `evidence:` and `fix:`; one `### Q` block per question.
+  V1  SYNTHESIS.md: title, header line `Verification: <word> · <e> error (<n> not
+      established, <n> narrower) · <r> reach (<n> not established, <n> narrower) ·
+      <h> hold` matching the counts of its statement-ledger table by Ground and
+      Holds; the required sections in order; the table carries every ledger ID,
+      with valid Holds and Ground (`none` exactly on rows that hold); every `### F`
+      finding has `bears on:`, `where:` (text | code | text and code | unresolved),
+      `evidence:` and `fix:`; one `### Q` block per question.
 
 Exit 0 on PASS, 1 on FAIL. WARN lines do not change the exit code.
 """
@@ -109,6 +112,7 @@ ENUM = {
     "kind": {"result", "calculation", "assumption", "specification", "interpretation"},
     "centrality": {"primary", "supporting", "peripheral"},
     "holds": {"holds", "narrower", "not established"},
+    "ground": {"error", "reach", "none"},
     "status": {"settled", "interim", "untested", "unverifiable", "unverified-here"},
     "q_status": {"answered", "partly answered", "cannot be answered from the materials"},
     "where": {"text", "code", "text and code", "unresolved"},
@@ -125,8 +129,13 @@ SYNTHESIS_SECTIONS = [
 ]
 SHARED_IGNORE = ("work/logs/", "work/results/", "work/challenge/", "work/pkg/")
 EVIDENCE_PATH = re.compile(r"\b(?:review|work|analysis|0\d_\w+)/[\w./-]+|\b[\w-]+/[\w./-]*\.\w{1,5}\b")
-HEADER = re.compile(r"^Verification:\s*(\w+)\s*·\s*(\d+)\s+not established\s*/\s*(\d+)\s+narrower"
-                    r"\s*/\s*(\d+)\s+holds?\s*$")
+_SPLIT = r"\(\s*(\d+)\s+not established\s*,\s*(\d+)\s+narrower\s*\)"
+HEADER = re.compile(r"^Verification:\s*(\w+)\s*·\s*(\d+)\s+errors?\s*" + _SPLIT +
+                    r"\s*·\s*(\d+)\s+reach\s*" + _SPLIT + r"\s*·\s*(\d+)\s+holds?\s*$")
+HEADER_FORM = ("`Verification: <word> · <e> error (<n> not established, <n> narrower) · "
+               "<r> reach (<n> not established, <n> narrower) · <h> hold`")
+COUNT_KEYS = (("error", "not established"), ("error", "narrower"),
+              ("reach", "not established"), ("reach", "narrower"))
 
 
 class Gate:
@@ -420,21 +429,32 @@ def check_code_and_data(g, assign):
 def ledger_rows(g, code="S2"):
     rel = f"{AST}/statement-ledger.csv"
     return rel, g.csv(code, rel, ["row_id", "kind", "statement", "location", "centrality",
-                                  "holds", "kernel", "not_established", "strongest_defence",
-                                  "status", "evidence"])
+                                  "holds", "ground", "kernel", "not_established",
+                                  "strongest_defence", "status", "evidence"])
+
+
+def ground_fits(holds, ground):
+    """`none` exactly on a row that holds; `error` or `reach` on every other row."""
+    return (ground == "none") == (holds == "holds")
+
+
+def count_text(d):
+    """The header's counts in words, for a message."""
+    return ", ".join(f"{d[k]} {' '.join(k) if isinstance(k, tuple) else k}"
+                     for k in (*COUNT_KEYS, "holds"))
 
 
 def check_statements(g, assign):
     text = g.report("S1", "review/statements-REPORT.md")
     if text is not None:
-        ok = any(any(h.lower() == "centrality" for h in hdr) and any(h.lower() == "holds"
-                 for h in hdr) for hdr, _ in jf.md_tables(text))
+        ok = any({"centrality", "holds", "ground"} <= {h.lower() for h in hdr}
+                 for hdr, _ in jf.md_tables(text))
         if not ok:
-            g.fail("S1", "review/statements-REPORT.md has no table with Centrality and Holds "
-                         "columns.")
+            g.fail("S1", "review/statements-REPORT.md has no table with Centrality, Holds and "
+                         "Ground columns.")
     rel, rows = ledger_rows(g)
     if rows:
-        for col in ("kind", "centrality", "holds", "status"):
+        for col in ("kind", "centrality", "holds", "ground", "status"):
             g.enum("S2", rel, rows, col, col)
         seen = set()
         for i, r in enumerate(rows, 2):
@@ -447,9 +467,16 @@ def check_statements(g, assign):
             for col in ("statement", "kernel", "evidence"):
                 if not (r.get(col) or "").strip():
                     g.fail("S2", f"{rel} line {i}: {col} is empty.")
-            if (r.get("holds") or "").strip().lower() in ("narrower", "not established") and \
+            holds = (r.get("holds") or "").strip().lower()
+            ground = (r.get("ground") or "").strip().lower()
+            if holds in ("narrower", "not established") and \
                     not (r.get("not_established") or "").strip():
                 g.fail("S2", f"{rel} line {i}: holds is {r['holds']} but not_established is empty.")
+            if holds in ENUM["holds"] and ground in ENUM["ground"] and \
+                    not ground_fits(holds, ground):
+                g.fail("S2", f"{rel} line {i}: holds is {r['holds']!r} and ground is "
+                             f"{r['ground']!r}; ground is `none` exactly when the row holds, "
+                             "otherwise `error` or `reach`.")
         if not any((r.get("centrality") or "").strip().lower() == "primary" for r in rows):
             g.fail("S2", f"{rel} has no primary row.")
     questions = (assign or {}).get("questions", [])
@@ -496,32 +523,45 @@ def check_verdict(g, assign):
     tables = jf.md_tables(text)
     led = [t for t in tables if any(h.lower().startswith("statement") for h in t[0])
            and any(h.lower() == "holds" for h in t[0])]
-    # The verdict's own ledger: row ID -> (holds, row text). The verdict may move a row
-    # from the statements stage's rating; the header counts this table, not the CSV.
+    # The verdict's own ledger: row ID -> (holds, ground, row text). The verdict may move
+    # a row from the statements stage's rating; the header counts this table, not the CSV.
     table = {}
     if led:
         hdr, trows = led[0]
-        hi = [h.lower() for h in hdr].index("holds")
+        low = [h.lower() for h in hdr]
+        hi = low.index("holds")
+        gi = low.index("ground") if "ground" in low else None
+        if gi is None:
+            g.fail("V1", "the statement-ledger table has no Ground column (error, reach or "
+                         "none, after Holds).")
         for tr in trows:
             m = re.search(r"\b(ST\d+)\)?\s*$", tr[0]) or re.search(r"\b(ST\d+)\b", tr[0])
             if m:
-                table[m.group(1)] = ((tr[hi] if hi < len(tr) else "").strip().lower(),
-                                     " | ".join(tr))
+                table[m.group(1)] = (
+                    (tr[hi] if hi < len(tr) else "").strip().lower(),
+                    (tr[gi] if gi is not None and gi < len(tr) else "").strip().lower(),
+                    " | ".join(tr))
     if not hm:
-        g.fail("V1", f"header line {header!r} is not `Verification: <word> · <n> not established "
-                     "/ <n> narrower / <n> hold`.")
+        g.fail("V1", f"header line {header!r} is not {HEADER_FORM}.")
     elif table or rows:
-        held = [h for h, _ in table.values()] if table else \
-            [(r.get("holds") or "").strip().lower() for r in rows]
-        counts = {h: held.count(h) for h in ("not established", "narrower", "holds")}
-        printed = dict(zip(("not established", "narrower", "holds"), map(int, hm.group(2, 3, 4))))
+        pairs = [(h, gr) for h, gr, _ in table.values()] if table else \
+            [((r.get("holds") or "").strip().lower(), (r.get("ground") or "").strip().lower())
+             for r in rows]
+        counts = {k: pairs.count((k[1], k[0])) for k in COUNT_KEYS}
+        counts["holds"] = sum(1 for h, _ in pairs if h == "holds")
+        n = [int(x) for x in hm.group(2, 3, 4, 5, 6, 7, 8)]
+        printed = dict(zip(COUNT_KEYS, (n[1], n[2], n[4], n[5])))
+        printed["holds"] = n[6]
+        if n[0] != n[1] + n[2] or n[3] != n[4] + n[5]:
+            g.fail("V1", f"header line {header!r}: the error and reach totals are not the sums "
+                         "of their not-established and narrower counts.")
         if printed != counts:
-            g.fail("V1", f"header counts {printed} differ from the statement-ledger table's "
-                         f"{counts}.")
+            g.fail("V1", f"header counts ({count_text(printed)}) differ from the "
+                         f"statement-ledger table's ({count_text(counts)}).")
         if hm.group(1).upper() not in ("OPEN", "TRUSTWORTHY", "UNSOUND"):
             g.fail("V1", f"Verification word {hm.group(1)!r} is not OPEN, TRUSTWORTHY or UNSOUND.")
     staged = {r["row_id"].strip(): (r.get("holds") or "").strip().lower() for r in rows or []}
-    for rid, (h, rowtext) in sorted(table.items()):
+    for rid, (h, _, rowtext) in sorted(table.items()):
         before = staged.get(rid)
         if before and h and h != before and not EVIDENCE_PATH.search(rowtext):
             g.fail("V1", f"statement-ledger table: {rid} moves from {before!r} to {h!r} without "
@@ -540,15 +580,27 @@ def check_verdict(g, assign):
         g.fail("V1", "SYNTHESIS.md has no statement-ledger table with a Holds column.")
     elif rows:
         hdr, trows = led[0]
-        hi = [h.lower() for h in hdr].index("holds")
+        low = [h.lower() for h in hdr]
+        hi = low.index("holds")
+        gi = low.index("ground") if "ground" in low else None
         ids = set()
         for tr in trows:
             m = re.search(r"\b(ST\d+)\)?\s*$", tr[0]) or re.search(r"\b(ST\d+)\b", tr[0])
             if m:
                 ids.add(m.group(1))
-            if hi < len(tr) and tr[hi].strip().lower() not in ENUM["holds"]:
+            holds = tr[hi].strip().lower() if hi < len(tr) else ""
+            if hi < len(tr) and holds not in ENUM["holds"]:
                 g.fail("V1", f"statement-ledger table: Holds {tr[hi]!r} is not holds, narrower "
                              "or not established.")
+            if gi is not None and gi < len(tr):
+                ground = tr[gi].strip().lower()
+                if ground not in ENUM["ground"]:
+                    g.fail("V1", f"statement-ledger table: Ground {tr[gi]!r} is not error, "
+                                 "reach or none.")
+                elif holds in ENUM["holds"] and not ground_fits(holds, ground):
+                    g.fail("V1", f"statement-ledger table: {m.group(1) if m else tr[0][:40]} "
+                                 f"has Holds {holds!r} with Ground {ground!r}; Ground is `none` "
+                                 "exactly when the row holds.")
         missing = [r["row_id"] for r in rows if r["row_id"].strip() not in ids]
         if missing:
             g.fail("V1", f"statement-ledger table lacks rows: {', '.join(missing)}.")

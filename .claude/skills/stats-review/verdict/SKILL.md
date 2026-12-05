@@ -41,9 +41,11 @@ script or printed page wherever a row turns on it.
 ## Rules
 
 1. **Each row is decided on the statements stage's definitions** of `kind`,
-   `centrality`, `holds`, `kernel`, `not established`, `status` and the strongest
-   defence (`../statements/SKILL.md`). A defence resting on materials the product does
-   not supply shields nothing.
+   `centrality`, `holds`, `ground`, `kernel`, `not established`, `status` and the
+   strongest defence (`../statements/SKILL.md`), and on the cases with their own rule
+   (`../references/statement-grading-cases.md`). A defence resting on materials the
+   product does not supply shields nothing. `ground` is the only split of the rows
+   that do not hold: add no tier or ranking beside it.
 2. **The burden is the product's.** A statement its evidence does not deliver is `not
    established`, whether or not anything refutes it. "Wrong" is reserved for a
    statement that a recomputation or an estimate contradicts, and the sentence names
@@ -77,14 +79,18 @@ Write these sections, in this order, under the title
 `# Synthesis — <product title> (<internal ID or file name>, <revision or date>)`:
 
 1. **Header line**, directly under the title:
-   `Verification: OPEN · <n> not established / <n> narrower / <n> hold`, counting the
-   rows of this synthesis's `## Statement ledger` table by `Holds` (after any moves). `stats-review-audit` replaces `OPEN` after it runs.
+   `Verification: OPEN · <e> error (<n> not established, <n> narrower) · <r> reach (<n> not established, <n> narrower) · <h> hold`,
+   counting the rows of this synthesis's `## Statement ledger` table by `Ground` and
+   `Holds` (after any moves). `stats-review-audit` replaces `OPEN` after it runs.
 2. **`## Status`**: `COMPLETE`, `INTERIM` (name what is open) or `BLOCKED`; the depth;
    whether the challenge stage ran; the data mode and what it left unverified.
 3. **`## What the product establishes and what it does not`**: the bottom line, in
    prose. First what the evidence establishes, with its numbers. Then what it does not,
    led by the finding that removes or narrows the most of the primary statements,
-   followed by every other `primary` row that does not hold. No one-word verdict.
+   followed by every other `primary` row that does not hold. Say of each whether a
+   check contradicts the statement or the statement reaches beyond its support; a
+   qualifier the summary drops is named as that, with the location of the qualifier.
+   No one-word verdict.
 4. **`## Cross-cutting findings`**: where several findings bear on one thing (the
    planning values, the endpoint definition, the analysis population, a code path that
    feeds several tables), one finding that states what they do together. Each is a
@@ -93,12 +99,13 @@ Write these sections, in this order, under the title
    statements become `not established` or `narrower`) and what survives. Write `None.`
    when there are none.
 5. **`## Statement ledger`**: one table, every row of the statements stage's ledger:
-   `| Statement (location) | Kind | Centrality | Holds | Kernel | Not established |
-   Strongest defence | Status |`, rows in the statements stage's order. The statement
-   cell gives the verbatim statement, then its location and row ID in parentheses at
-   the end ("… (Summary, p. 1; ST03)"); later scripts read the ID there. `Holds` reads
-   exactly `holds`, `narrower` or `not established`. Folded duplicate rows are listed
-   after the table with the row they fold into.
+   `| Statement (location) | Kind | Centrality | Holds | Ground | Kernel | Not
+   established | Strongest defence | Status |`, rows in the statements stage's order.
+   The statement cell gives the verbatim statement, then its location and row ID in
+   parentheses at the end ("… (Summary, p. 1; ST03)"); later scripts read the ID there.
+   `Holds` reads exactly `holds`, `narrower` or `not established`; `Ground` reads
+   exactly `error`, `reach` or `none`, `none` on the rows that hold and on no other.
+   Folded duplicate rows are listed after the table with the row they fold into.
 6. **`## Recomputation table`**: for each primary number (a target N, a power, an
    expected effect, a primary estimate): `| Quantity | Printed (location) |
    Recomputed | Method and inputs | Agreement | Evidence |`, `Agreement` one of
@@ -131,9 +138,11 @@ Write these sections, in this order, under the title
 10. **`## Limits of this review`**: what was not checked and why: data not shared,
     sources not obtained, modules not run at this depth, simulations run at reduced
     replicates. Each limit names the statements it leaves `unverified-here`.
-11. **`## Counts`**: the rows whose `holds` moved from the statements stage's, toward
-    `holds` and toward `not established`, each named; and the challenge rulings by
-    direction, from the challenge reports' counts.
+11. **`## Counts`**: the rows that do not hold by ground (`error`, `reach`) and by
+    `not established` and `narrower`, naming the finding behind each group; the rows
+    whose `holds` moved from the statements stage's, toward `holds` and toward `not
+    established`, each named; and the challenge rulings by direction, from the
+    challenge reports' counts. Moves in one direction only are explained in a sentence.
 
 Numbers quoted from print are checked against the page. A statement whose only direct
 checks were unrun or invalid is never surviving: its Holds is `not established` and its

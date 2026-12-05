@@ -154,6 +154,7 @@ def read_synthesis(path):
             d = dict(zip(header, r["cells"]))
             r["centrality"] = d.get("centrality", "").lower()
             r["holds"] = d.get("holds", "").lower()
+            r["ground"] = d.get("ground", "").lower()
     blocks = {}
     for sec in ("cross-cutting findings", "findings"):
         for head, lines in h3_blocks(secs.get(sec, "")):

@@ -11,8 +11,8 @@ the text; the footnote of a mock table says ± 7 days.* The consistency walk rec
 both locations; the derivation code delivered with the SAP uses ± 3. The specification
 row holds (text and code agree) and the footnote is a finding on a row that holds,
 `where: text`. Had the code used ± 7 while the text said ± 3, the row would be `not
-established` until the author said which window is meant, and the finding would be
-`where: unresolved`.
+established`, ground `error`, until the author said which window is meant, and the
+finding would be `where: unresolved`.
 
 ## Units in an event-driven sample size
 
@@ -31,9 +31,9 @@ recomputation, written into the design question, not details checked afterwards.
 
 *Case: 128 evaluable participants, 15% expected dropout, target "128 × 1.15 = 148".*
 128 / 0.85 = 150.6, so 151 is the minimum at the stated dropout rate; 148 randomised
-yields about 126 evaluable. The randomised-N statement is `narrower` (it holds for a
-dropout rate up to about 13.5%), and the finding is `where: text and code` when the
-code multiplies too.
+yields about 126 evaluable. The randomised-N statement is `narrower`, ground `error`
+(the arithmetic contradicts it; it holds for a dropout rate up to about 13.5%), and the
+finding is `where: text and code` when the code multiplies too.
 
 ## A calculation for one test, an analysis with another
 
@@ -81,4 +81,19 @@ second finding where the text reads values off it.
 tertiary centre whose case mix differs.* The value is `TRANSPORTED`. The sensitivity of
 N to it decides what it costs: if a plausible local rate moves N by a few
 participants, the row holds with a note; if it moves N beyond recruitment, the
-sample-size statement is `narrower` (it holds for the registry's rate only).
+sample-size statement is `narrower`, ground `reach` (nothing contradicts it; it holds
+for the registry's rate only).
+
+## "No difference" with a wide interval
+
+*Case: a report concludes that pain at 12 weeks "did not differ" between two
+rehabilitation schedules: difference 3.0 points on a 0 to 100 scale, 95% interval −4.5
+to 10.5, p = 0.43. The SAP names 10 points as the clinically relevant difference; no
+document states an equivalence margin; the report adds that the trial was planned with
+80% power to detect 10 points.* The thresholds go on the row first: no margin exists,
+and the smallest difference that matters is 10 points. The 90% interval is −3.3 to
+9.3, so differences above 9.3 points are excluded and a difference of 9 points, close
+to the clinically relevant one, is not. The statement is `narrower`, ground `reach`:
+the kernel is the outer bound, and the planned power decides nothing. Had the interval
+reached 10 points, the row would be `not established`. It would hold only with a
+margin below 10 points, fixed before the results, that contains the whole interval.

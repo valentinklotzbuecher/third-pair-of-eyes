@@ -29,9 +29,11 @@ such.
 
 The review establishes what is true; it rates nothing. Each load-bearing statement of
 the product is recorded as holding, holding only in narrower form, or not established,
-with what survives. Whether a finding is a major or a minor issue, and whether it
-calls for changes to the text, to the code or for a clarification, is decided when the
-consistency review is written (`stats-consistency-review`).
+with what survives; a statement that does not hold is marked as contradicted by a
+check (an error) or as reaching beyond its support (a reach). Whether a finding is a
+major or a minor issue, and whether it calls for changes to the text, to the code or
+for a clarification, is decided when the consistency review is written
+(`stats-consistency-review`).
 
 ## Products
 
@@ -105,10 +107,12 @@ core modules and what is out of scope.
    beside it:
    - **What it could detect.** A recomputation that reuses the product's own wrong
      input reproduces the error; a second method must take its inputs from the
-     sources, not from the product's code. A null, the product's or the review's, is
-     informative only for the range its interval excludes; an interval that contains
-     both zero and the planning effect is uninformative, written as what the data
-     cannot say, with the numbers.
+     sources, not from the product's code. A null, the product's or the review's,
+     rules out only what its interval excludes: read the interval against a margin
+     (`references/statement-grading-cases.md`, a statement of no difference), never
+     power or a minimum detectable effect. An interval that contains both zero and the
+     planning effect is uninformative, written as what the data cannot say, with the
+     numbers.
    - **The specification the design requires.** A test of a stratified trial without
      the strata, a cluster trial analysed per patient, or a sample size for a test the
      analysis will not use is the review's error, whatever it returns.
@@ -317,9 +321,9 @@ artifacts. Applicability is decided per result family or calculation
    data-contract audit, the assumption and fragility battery, and the diagnostic
    modules the design calls for.
 3. **`statements/`**: the statement ledger (for each load-bearing statement: how
-   central it is, whether it holds, what survives, what is not established, the
-   strongest defence) and draft answers to the assignment questions. Provisional
-   until the verdict.
+   central it is, whether it holds and, if not, whether on an error or on reach, what
+   survives, what is not established, the strongest defence) and draft answers to the
+   assignment questions. Provisional until the verdict.
 4. **`challenge/`**, required before a verdict at depths `standard` and `full`: a fresh
    agent on the verdict model, never the context that wrote the stage reports, gets
    `challenge/SKILL.md`, the packet and the evidence under test (every ledger row and

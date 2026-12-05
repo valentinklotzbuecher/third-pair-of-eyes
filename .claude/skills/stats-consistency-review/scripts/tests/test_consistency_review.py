@@ -14,7 +14,7 @@ import render_review  # noqa: E402
 SYNTHESIS = """\
 # Synthesis — Example trial (ex26Test1, rev. 100)
 
-Verification: OPEN · 1 not established / 1 narrower / 1 hold
+Verification: OPEN · 1 error (0 not established, 1 narrower) · 1 reach (1 not established, 0 narrower) · 1 hold
 
 ## Status
 
@@ -30,11 +30,11 @@ None.
 
 ## Statement ledger
 
-| Statement (location) | Kind | Centrality | Holds | Kernel | Not established | Strongest defence | Status |
-|---|---|---|---|---|---|---|---|
-| "N = 100 gives 80% power" (Summary, p. 1; ST01) | calculation | primary | holds | x | — | — | settled |
-| "dropout 10% gives 100" (p. 3; ST02) | calculation | primary | narrower | 94 needed | formula | — | settled |
-| "control rate 0.40" (p. 2; ST03) | assumption | supporting | not established | none | source | — | settled |
+| Statement (location) | Kind | Centrality | Holds | Ground | Kernel | Not established | Strongest defence | Status |
+|---|---|---|---|---|---|---|---|---|
+| "N = 100 gives 80% power" (Summary, p. 1; ST01) | calculation | primary | holds | none | x | — | — | settled |
+| "dropout 10% gives 100" (p. 3; ST02) | calculation | primary | narrower | error | 94 needed | formula | — | settled |
+| "control rate 0.40" (p. 2; ST03) | assumption | supporting | not established | reach | none | source | — | settled |
 
 ## Recomputation table
 
@@ -233,6 +233,9 @@ def test_parse_synthesis(tmp_path):
     syn = iss.read_synthesis(f"{j}/SYNTHESIS.md")
     assert {r["id"]: r["holds"] for r in syn["rows"]} == {
         "ST01": "holds", "ST02": "narrower", "ST03": "not established"}
+    assert {r["id"]: r["ground"] for r in syn["rows"]} == {
+        "ST01": "none", "ST02": "error", "ST03": "reach"}
+    assert syn["header"].startswith("Verification: OPEN · 1 error")
     assert syn["blocks"]["F2"]["where"] == "text and code"
     assert syn["blocks"]["F1"]["statements"] == ["ST03"]
     assert [q["q"] for q in syn["questions"]] == [1, 2]

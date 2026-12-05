@@ -24,7 +24,8 @@ one.
 ## Inputs (filled in by the orchestrator)
 
 - **Evidence under test**: every statement-ledger row verbatim, with its holds,
-  kernel, status, and the findings and evidence paths it rests on in both directions
+  ground, kernel, status, and the findings and evidence paths it rests on in both
+  directions
   (what the review counted against the statement and what it counted for it; where the
   ledger has one undirected evidence column, sort it yourself); every finding in the
   stage and module reports; every draft answer to an assignment question; and every
@@ -50,7 +51,8 @@ one.
    invalid argument against the product does not remove the valid ones beside it.
 3. Every number in your report cites `script:line` in your own log, or a printed page
    and table, or `file.qmd:line`. A ruling with neither is not a ruling. The
-   `stats-review` rules bind you (`../SKILL.md`, especially 4, 6, 8 and 11).
+   `stats-review` rules bind you (`../SKILL.md`, especially 4, 6, 8 and 11), and so do
+   the cases with their own grading rule (`../references/statement-grading-cases.md`).
 4. Check each document's title page and revision before citing it.
 5. **Rebuild analytically first.** Where an exact or closed-form calculation decides a
    ruling, use it; simulate only to confirm at the points that decide, at the precision
@@ -76,6 +78,16 @@ Test every element for each of these:
 - **A test with no power read as a refutation**, and **an uninformative estimate read
   as a null**: an interval containing both zero and the planning effect refutes
   nothing; say what the data cannot say.
+- **A significant estimate read as refuting a statement of negligible difference**:
+  where the interval lies inside the margin, the statement holds as negligible, not
+  zero, however small the p-value.
+- **A conditional number graded as an unconditional one**: where the product states
+  its planning values and carries the condition with the number, grade the number
+  across the range the sources support, not at the review's own least favourable value.
+- **A stated conjecture or an argued interpretation graded as a failed result.**
+- **A reach filed as an error**: a row's ground is `error` only where a check you can
+  rebuild contradicts the statement; an unsourced value, or a conclusion wider than its
+  analysis, is `reach`.
 - **An attack on a statement the product does not make**: find every quoted statement
   on the printed page and read the whole sentence for its qualifiers ("for planning",
   "as a conservative approximation").
@@ -104,6 +116,16 @@ Test every element for each of these:
 - **A result the review produced and did not report**: a scenario, recomputation or
   edge case in its logs that cuts against a statement and never reached the ledger.
 - **A row recorded as holding, or a kernel stated wider, than its evidence allows.**
+- **A statement of no difference accepted on a non-significant test.** For each such
+  statement, and for every null the review itself leans on: the margin and the smallest
+  difference that matters are on the row with their sources, the margin is below that
+  difference, and the interval that matches the test lies inside the margin. "Adequate
+  power" or a small detectable effect is no substitute; where the interval does not
+  lie inside the margin, the kernel is its outer bound in the outcome's units.
+- **An error softened to a reach**: a number that does not recompute, or a value the
+  source cited for it contradicts, recorded as `reach`.
+- **A summary graded on the body's wording**: a limit the body states and the summary
+  drops belongs to the row as printed in the summary.
 - **A rescue that carries the same defect**: a statement saved by other evidence that
   rests on the same planning value, the same code path or the same assumption.
 
@@ -132,7 +154,9 @@ message; the coordinator saves it unchanged.
   your scripts read.
 - **(a) Ruling** for each statement row and each draft answer: STANDS, STANDS WITH
   CHANGES or WRONG, with a few sentences on what is wrong in each direction and what
-  the surviving evidence supports. No severity and no proposed major/minor rating.
+  the surviving evidence supports; where a row does not hold, whether its ground
+  (`error` or `reach`) is the right one. No severity and no proposed major/minor
+  rating.
 - **(b) Element table**: `# | element (verbatim from the review) | direction (against /
   for the author) | ruling | evidence | proposed wording`. The ruling is STANDS, STANDS
   WITH CHANGES, WRONG or ADD.
