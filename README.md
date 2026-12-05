@@ -11,24 +11,24 @@ questions in the assignment.
 
 The skills are adapted from Joe Francis's
 [research_skills](https://github.com/isitcredible/research_skills) (The Catalogue of
-Errors Ltd, MIT licence, v0.9.1); see [`.claude/skills/UPSTREAM.md`](.claude/skills/UPSTREAM.md)
+Errors Ltd, MIT licence, v0.9.8); see [`.claude/skills/UPSTREAM.md`](.claude/skills/UPSTREAM.md)
 for what was kept, adapted and replaced.
 
 The review is an aid to the human consistency review, not a replacement. It says what
 it checked, on what evidence, and what it could not check.
 
-**Status: version 0.4.1.** Three runs on a synthetic demonstration SSE with six
-planted issues (DEMO-TKA, two pages; kept outside this repository so no run can read
-its answer key) found all six and sized each one; one run also caught an error in the
-answer key. The two at depth `standard` (version 0.1) took about 3.4 and 1.6 hours of
-model time, $72 and $27 at API list prices, and wrote texts several times the length
-of the product. Version 0.2 added the two-agent `quick` depth and length limits that
-follow the product's size: its run took 34 minutes from start to finished form, $10
-at API list prices, with a form of about 1,100 words. Version 0.3 hands the review to
-the human reviewer (`REVIEWER.md`, `DISPOSITIONS.md`) and keeps each review with its
-product; it has not yet been run on the demo. A trial on one real SSE ran the first
-two stages. The data modes `synthetic` and `shared` have not yet run on a real
-product.
+**Status: version 0.5.0; the last tagged version is 0.4.1.** Three runs on a synthetic
+demonstration SSE with six planted issues (DEMO-TKA, two pages; kept outside this
+repository so no run can read its answer key) found all six and sized each one; one run
+also caught an error in the answer key. The two at depth `standard` (version 0.1) took
+about 3.4 and 1.6 hours of model time, $72 and $27 at API list prices, and wrote texts
+several times the length of the product. Version 0.2 added the two-agent `quick` depth
+and length limits that follow the product's size: its run took 34 minutes from start to
+finished form, $10 at API list prices, with a form of about 1,100 words. Version 0.3
+hands the review to the human reviewer (`REVIEWER.md`, `DISPOSITIONS.md`) and keeps each
+review with its product; it has not yet been run on the demo. A trial on one real SSE
+ran the first two stages. The data modes `synthetic` and `shared` have not yet run on a
+real product.
 
 Version 0.4 renames the skills, which carried their department's name: `stats-review`,
 `stats-review-audit`, `stats-consistency-review`, `stats-synthetic-data` and the chat
@@ -36,14 +36,25 @@ skill `stats-document-check` (they were `dkf-review` and so on); what they do is
 unchanged. A job made with an earlier version names the old folders; read `dkf-<name>`
 as `stats-<name>`.
 
+Version 0.5 takes over what research_skills changed between its versions 0.9.1 and
+0.9.8. Every statement that does not hold is marked as an error (the evidence
+contradicts it) or as reach (it goes beyond its support). A chain map follows the
+product's argument link by link, so that the findings are read together. The review's
+own sensitivity runs must be able to count: one change at a time, inside the range the
+sources support, and a result that only lost precision is reported as that. A
+statement of no difference is read against an interval and a margin. The challenge
+reads a packet built from the files, figures are checked like tables, and the form is
+verified as a preview before it is finalised. None of this has been run on the demo or
+on a real product yet.
+
 ## The skills
 
 | Skill | What it does |
 |---|---|
-| [`stats-review`](.claude/skills/stats-review/SKILL.md) | The review, in five stages: **document** (versions, consistency with protocol/SAP/registry, printed numbers and their arithmetic, design and estimand), **code-and-data** (code against text, Quarto/R mechanics, runs under the job's data mode, assumption and fragility checks, twelve clinical diagnostic modules), **statements** (a ledger of the product's load-bearing statements: holds, narrower or not established), **challenge** (a fresh agent tests the evidence in both directions) and **verdict** (a fresh agent writes `SYNTHESIS.md` and answers the assignment questions). |
+| [`stats-review`](.claude/skills/stats-review/SKILL.md) | The review, in five stages: **document** (versions, consistency with protocol/SAP/registry, printed numbers and their arithmetic, design and estimand), **code-and-data** (code against text, Quarto/R mechanics, runs under the job's data mode, assumption and fragility checks, twelve clinical diagnostic modules), **statements** (the chain of the product's argument, then a ledger of its load-bearing statements: holds, narrower or not established, and whether a statement that does not hold is an error or reaches beyond its support), **challenge** (a fresh agent tests the evidence in both directions, from a packet built from the files) and **verdict** (a fresh agent writes `SYNTHESIS.md` and answers the assignment questions). |
 | [`stats-synthetic-data`](.claude/skills/stats-synthetic-data/SKILL.md) | Builds dummy data so the code can run without patient data: from the code's data contract, from a disclosure-controlled codebook the statistician makes locally, or from dummy data the statistician supplies; adds edge cases and known-truth replicates. |
-| [`stats-review-audit`](.claude/skills/stats-review-audit/SKILL.md) | Mechanical audit of a finished review (depth `full`): coverage of every table, figure and code chunk, re-runs, print checks; corrections go back to the verdict. |
-| [`stats-consistency-review`](.claude/skills/stats-consistency-review/SKILL.md) | Compiles the review into the consistency-review form (`CONSISTENCY_REVIEW.md`, `.html`, `.org`) with computed Decision boxes, after fact, coverage and register gates; can write `REVIEW` comments into a copy of the `.qmd`. |
+| [`stats-review-audit`](.claude/skills/stats-review-audit/SKILL.md) | Mechanical audit of a finished review (depth `full`): coverage of every table, figure and code chunk, re-runs, print checks, every sweeping sentence confirmed case by case; corrections go back to the verdict. |
+| [`stats-consistency-review`](.claude/skills/stats-consistency-review/SKILL.md) | Compiles the review into the consistency-review form (`CONSISTENCY_REVIEW.md`, `.html`, `.org`) with computed Decision boxes, after fact, coverage and register gates and a check of the rendered preview; can write `REVIEW` comments into a copy of the `.qmd`. |
 
 Clinical modules: sample size, simulation, estimand (ICH E9(R1)), RCT, missing data,
 time-to-event, multiplicity and subgroups, regression models, observational
