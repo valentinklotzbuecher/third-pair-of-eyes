@@ -40,6 +40,11 @@ and endpoint definition; the pages read; whether it supports, contradicts or qua
 the proposition; its independence from the product's cited source; and whether it has
 been corrected, retracted or contradicted by later work.
 
+Reading notes give the source's own words verbatim, with the printed page, for every
+point they record, as fully as the evidence needs. A brief for a source reader never
+caps the length of quotations or asks for a paraphrase in their place: a paraphrase is
+weaker evidence, and the quote checks need the words.
+
 ## Independence
 
 - **Independent**: different data and design.

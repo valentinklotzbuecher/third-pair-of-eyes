@@ -17,6 +17,10 @@ for planning values, effect sizes and methods. Adapted from the upstream protoco
    `BLOCKED — operator access`, and continue; rows resting on it stay `INTERIM` until
    the operator answers, then become `unverified-here` if the source stays out of reach.
 
+Before a file is filed or logged as obtained, check that it is the document: `pdfinfo`
+reads it, or it starts with `%PDF`. A paywall or login page saved with a `.pdf` suffix
+is not a source.
+
 Log each tier tried: the query, date and result. One failed search is not an
 acquisition pass. Searches use the citation and general terms only: never internal
 IDs, unpublished results or data from the product (`data-access.md`).
@@ -35,7 +39,8 @@ and where and when it was obtained. Do not infer identity from a file name.
 
 For each planning value or effect the product attributes to a source:
 
-1. Locate the value in the source: table, figure or text, with page.
+1. Locate the value in the source: table, figure or text, with page, and record the
+   sentence, table row or caption that carries it in the source's own words.
 2. Record the population, intervention, comparator, endpoint definition, time point
    and analysis set the source reports it for.
 3. Where the product derives the value (pooling arms, weighting by case mix,

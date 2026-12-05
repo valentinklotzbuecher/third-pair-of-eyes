@@ -56,7 +56,10 @@ number or row ID as a noun (`stats-review` rule 10). The data-protection rules o
   `git diff`.
 - Size, route and run every worker by `stats-review`'s *Agents and cost* section. Every
   audit task is mechanical; the one verdict task, a verdict re-run, is the verdict
-  stage run by its own rules.
+  stage run by its own rules. A mismatch a worker reports is confirmed against the
+  print, the script or the log by a second worker (on the stronger model where the
+  routing splits them) before it becomes a corrections item; the coordinator never
+  settles it by opening the page or log itself.
 - Unattended, resolve every pause by rule: keep the evidence, record the call and the
   reason, continue.
 

@@ -130,7 +130,9 @@ skill's directory.
    lists paths by design; it is the only place the form shows them. Save the record as
    `work/digest/verify-pass.md`, ending with `gate: <fresh-context | operator |
    in-context> — <date> — sha256:<first 12 of ISSUES.md>`. A different bottom line
-   is an `ERRATA.md` item for the verdict stage, never a reorder.
+   is an `ERRATA.md` item for the verdict stage, never a reorder. Every edit a gate or
+   this pass requires is made in the ledger, and the gates and the preview run again
+   on the new revision; no fix is left undone to keep a gate line valid.
 8. **Finalise.** `python3 scripts/render_review.py ISSUES.md --org --finalize` writes
    the final form. It refuses unless the ledger's status is `COMPLETE`, the fact and
    coverage gates and the verify pass were recorded on this exact ledger revision,
