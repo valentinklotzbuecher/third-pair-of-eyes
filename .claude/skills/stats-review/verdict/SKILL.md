@@ -84,8 +84,9 @@ script or printed page wherever a row turns on it.
    lines with its evidence paths. Detail stays in the stage reports the synthesis
    cites.
 10. **At depth `quick`** you also compile the consistency review: once
-    `SYNTHESIS.md` passes its gate, run `stats-consistency-review` steps 0 to 6; its
-    verify pass runs in a fresh context.
+    `SYNTHESIS.md` passes its gate, run `stats-consistency-review` steps 0 to 6 (to
+    the preview and the annotated source); its verify pass runs in a fresh context
+    and finalises the form.
 
 ## SYNTHESIS.md
 

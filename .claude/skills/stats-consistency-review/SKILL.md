@@ -114,23 +114,30 @@ skill's directory.
    absolute language the evidence does not carry ("clearly wrong"), and every issue
    has a concrete fix. Rewrites change wording only, never a finding, a number or a
    severity.
-5. **Render.** `python3 scripts/render_review.py ISSUES.md --org` writes a preview.
-   `--finalize` refuses unless the ledger's status is `COMPLETE`, the fact and
-   coverage gates were recorded on this exact ledger revision, the coverage gate
-   passes, and (at depth `full`) the handoff manifest's inputs are unchanged.
+5. **Render a preview.** `python3 scripts/render_review.py ISSUES.md --org` writes the
+   form, marked as a preview, and lists on `RENDER` lines what would print wrongly: an
+   internal field left in a body, markup that does not render. Fix those in the
+   ledger; a changed ledger is a new revision, and the gates recorded on the old one
+   are run again.
 6. **Annotate** (when issues carry anchors): `python3 scripts/annotate_source.py
    ISSUES.md` writes `work/annotated/<file>.REVIEW.qmd`; the delivered source is never
    edited.
-7. **Verify**, in a fresh context where the harness allows: open
+7. **Verify the preview**, in a fresh context where the harness allows: open
    `CONSISTENCY_REVIEW.html` and check that the Decision boxes follow from the issues,
    that every issue has a location and a fix, that the general comments carry the
    synthesis's bottom line, that every question is answered as asked, and that no
    rendered sentence's subject is the review's own activity. The evidence appendix
    lists paths by design; it is the only place the form shows them. Save the record as
-   `work/digest/verify-pass.md`, ending with its `gate:` line. A different bottom line
+   `work/digest/verify-pass.md`, ending with `gate: <fresh-context | operator |
+   in-context> — <date> — sha256:<first 12 of ISSUES.md>`. A different bottom line
    is an `ERRATA.md` item for the verdict stage, never a reorder.
-
-8. **Hand off.** The render writes `REVIEWER.md` (where the reviewer starts),
+8. **Finalise.** `python3 scripts/render_review.py ISSUES.md --org --finalize` writes
+   the final form. It refuses unless the ledger's status is `COMPLETE`, the fact and
+   coverage gates and the verify pass were recorded on this exact ledger revision,
+   the coverage gate passes, nothing would print wrongly and (at depth `full`) the
+   handoff manifest's inputs are unchanged. The pass that verified may run it: it
+   changes nothing in the ledger.
+9. **Hand off.** The render writes `REVIEWER.md` (where the reviewer starts),
    `DISPOSITIONS.md` once (one line per issue for the reviewer's decision; never
    overwritten), and ends the form with "Evidence behind each issue": per issue, links
    to the files in its `sources:` that exist in the job and are committed with it, never

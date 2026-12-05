@@ -18,8 +18,14 @@ Without --finalize the output is a preview and says so at the top. --finalize
 refuses (exit 1, nothing written) unless: the ledger's status is COMPLETE; the fact
 gate and the coverage gate were ruled on this exact ledger revision
 (ISSUES.facts.md and ISSUES.coverage.md carry `gate: … sha256:<first 12>`); the
-coverage gate passes now; and, when a HANDOFF.manifest.json exists (required at depth
-full), every declared input still has its recorded hash.
+verify pass read the preview of this revision (work/digest/verify-pass.md carries
+such a line too); the coverage gate passes now; nothing would print wrongly; and,
+when a HANDOFF.manifest.json exists (required at depth full), every declared input
+still has its recorded hash.
+
+Every render reports what would print wrongly: an internal field of the ledger left
+in a body or a section, and markup that does not render (an unclosed bold marker or
+code span, a broken link, comment text).
 
 Markdown is converted with `mistune` when installed, else with a small built-in
 converter that covers what this script writes.
@@ -31,6 +37,7 @@ import json
 import os
 import re
 import sys
+from html.parser import HTMLParser
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import issues as iss  # noqa: E402
@@ -392,6 +399,61 @@ and does not replace it: you decide what goes into the form, and you sign it.
 """
 
 
+VERIFY_RECORD = "work/digest/verify-pass.md"
+INTERNAL_FIELD = re.compile(
+    r"(?m)^[ \t]*(severity-reason|severity|change|clarification|category|evidence|location|"
+    r"anchor|sources|status|basis)[ \t]*:")
+SIG_STARS = re.compile(r"(?<=[0-9)%])\*{1,3}")
+STRAY_MARKUP = (("**", "an unclosed bold marker"), ("`", "an unclosed code span"),
+                ("](", "a broken link"), ("<!--", "comment text"))
+
+
+class TextOutsideCode(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.depth, self.text = 0, []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("code", "pre"):
+            self.depth += 1
+
+    def handle_endtag(self, tag):
+        if tag in ("code", "pre") and self.depth:
+            self.depth -= 1
+
+    def handle_data(self, data):
+        if not self.depth:
+            self.text.append(data)
+
+
+def render_problems(led):
+    """What would print wrongly in the form: an internal ledger field left in a body or
+    a section (a field line below the field block is body text to the reader), and
+    markup that does not render, read off the converted text outside code."""
+    problems = []
+    labels = iss.form_labels(led["issues"])
+    parts = [(lab, i["title"] + "\n\n" + i["body"]) for lab, i in zip(labels, led["issues"])]
+    parts += [(f"the answer to question {a['q']}", a["answer"]) for a in led["answers"]]
+    parts += [(name, led["sections"].get(key, ""))
+              for name, key in (("the general comments", "general comments"),
+                                ("the section on what was not checked", "not checked"))]
+    for where, raw in parts:
+        if not raw.strip():
+            continue
+        for m in INTERNAL_FIELD.finditer(raw):
+            problems.append(f"{where}: the internal field `{m.group(1)}:` would print; move "
+                            "it into the field block under the heading, or cut it")
+        parser = TextOutsideCode()
+        parser.feed(md_to_html(raw))
+        text = SIG_STARS.sub("", "".join(parser.text))
+        for marker, what in STRAY_MARKUP:
+            if marker in text:
+                at = text.index(marker)
+                context = text[max(0, at - 30):at + 30].replace("\n", " ")
+                problems.append(f"{where}: {what} prints as `{marker}` (…{context}…)")
+    return problems
+
+
 def finalize_problems(led, root):
     problems = []
     if (led["meta"].get("status") or "").strip().upper() != "COMPLETE":
@@ -400,6 +462,10 @@ def finalize_problems(led, root):
         if not iss.gate_record_ok(os.path.join(root, name), led["sha256"]):
             problems.append(f"{name} has no gate record for this ledger revision "
                             f"(sha256:{led['sha256'][:12]})")
+    if not iss.gate_record_ok(os.path.join(root, VERIFY_RECORD), led["sha256"]):
+        problems.append(f"the verify pass has not read a preview of this ledger revision "
+                        f"({VERIFY_RECORD} ends with `gate: <context> — <date> — "
+                        f"sha256:{led['sha256'][:12]}`)")
     import check_issue_coverage  # noqa: E402
     import contextlib
     import io
@@ -431,7 +497,13 @@ def main(argv=None):
     ledger = os.path.abspath(a.ledger)
     root = os.path.dirname(ledger)
     led = iss.read_issues(ledger)
+    wrong = render_problems(led)
+    for w in wrong:
+        print(f"RENDER {w}")
     problems = finalize_problems(led, root)
+    if wrong:
+        problems.append(f"{len(wrong)} thing{'s' if len(wrong) != 1 else ''} would print wrongly "
+                        "(the RENDER lines of this script)")
     if a.finalize and problems:
         for p in problems:
             print(f"REFUSED {p}")

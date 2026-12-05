@@ -325,23 +325,69 @@ def test_finalize_refuses_without_gate_records(tmp_path, capsys):
     assert not os.path.exists(f"{j}/CONSISTENCY_REVIEW.md")
 
 
+def gates(j, verify=True):
+    """Record the fact and coverage gates, and the verify pass, on this ledger revision."""
+    sha = iss.sha256_file(f"{j}/ISSUES.md")
+    line = f"gate: fresh-context — 2026-10-27 — sha256:{sha[:12]}\n"
+    write(f"{j}/ISSUES.facts.md", line)
+    with open(f"{j}/ISSUES.coverage.md", "a", encoding="utf-8") as fh:
+        fh.write(line)
+    if verify:
+        write(f"{j}/work/digest/verify-pass.md", "The boxes follow from the issues.\n\n" + line)
+
+
 def test_finalize_with_gate_records(tmp_path, capsys):
     j = make(tmp_path)
-    sha = iss.sha256_file(f"{j}/ISSUES.md")
-    write(f"{j}/ISSUES.facts.md", f"gate: fresh-context — 2026-10-27 — sha256:{sha[:12]}\n")
-    with open(f"{j}/ISSUES.coverage.md", "a", encoding="utf-8") as fh:
-        fh.write(f"gate: fresh-context — 2026-10-27 — sha256:{sha[:12]}\n")
+    gates(j)
     assert render_review.main([f"{j}/ISSUES.md", "--finalize"]) == 0, capsys.readouterr().out
     md = open(f"{j}/CONSISTENCY_REVIEW.md", encoding="utf-8").read()
     assert "Preview" not in md and "final=yes" in md
 
 
+def test_finalize_needs_the_verify_pass_on_this_revision(tmp_path, capsys):
+    j = make(tmp_path)
+    gates(j, verify=False)
+    assert render_review.main([f"{j}/ISSUES.md", "--finalize"]) == 1
+    assert "the verify pass has not read a preview of this ledger revision" in capsys.readouterr().out
+    assert render_review.main([f"{j}/ISSUES.md"]) == 0          # the preview still renders
+    assert "verify pass has not read" in open(f"{j}/CONSISTENCY_REVIEW.md", encoding="utf-8").read()
+    gates(j)
+    assert render_review.main([f"{j}/ISSUES.md", "--finalize"]) == 0, capsys.readouterr().out
+    # a ledger edited after the pass is a new revision
+    with open(f"{j}/ISSUES.md", "a", encoding="utf-8") as fh:
+        fh.write("- The registry entry was not in the job.\n")
+    assert render_review.main([f"{j}/ISSUES.md", "--finalize"]) == 1
+    assert "verify pass has not read" in capsys.readouterr().out
+
+
+def test_render_reports_what_would_print_wrongly(tmp_path, capsys):
+    bad = ISSUES.replace("The caption says 0.58; the text and code use 0.57.",
+                         "The caption says **0.58; the text and code use `0.57`.\n\n"
+                         "sources: work/logs/caption.log")
+    bad = bad.replace("- Patient data were not shared.",
+                      "- Patient data were not shared, see [the assignment](00 ASSIGNMENT.md).")
+    j = make(tmp_path, issues=bad)
+    assert render_review.main([f"{j}/ISSUES.md"]) == 0
+    out = capsys.readouterr().out
+    assert "RENDER Minor 1: the internal field `sources:` would print" in out
+    assert "RENDER Minor 1: an unclosed bold marker prints as `**`" in out
+    assert "RENDER the section on what was not checked: a broken link prints as `](`" in out
+    assert "unclosed code span" not in out          # the code span is closed
+    assert "3 things would print wrongly" in open(f"{j}/CONSISTENCY_REVIEW.md",
+                                                  encoding="utf-8").read()
+    gates(j)
+    assert render_review.main([f"{j}/ISSUES.md", "--finalize"]) == 1
+    assert "REFUSED 3 things would print wrongly" in capsys.readouterr().out
+
+
+def test_a_clean_ledger_reports_nothing(tmp_path, capsys):
+    j = make(tmp_path)
+    assert render_review.render_problems(iss.read_issues(f"{j}/ISSUES.md")) == []
+
+
 def test_finalize_refuses_full_depth_without_handoff(tmp_path, capsys):
     j = make(tmp_path, issues=ISSUES.replace("depth: standard", "depth: full"))
-    sha = iss.sha256_file(f"{j}/ISSUES.md")
-    write(f"{j}/ISSUES.facts.md", f"gate: x — sha256:{sha[:12]}\n")
-    with open(f"{j}/ISSUES.coverage.md", "a", encoding="utf-8") as fh:
-        fh.write(f"gate: x — sha256:{sha[:12]}\n")
+    gates(j)
     assert render_review.main([f"{j}/ISSUES.md", "--finalize"]) == 1
     assert "HANDOFF.manifest.json" in capsys.readouterr().out
 
