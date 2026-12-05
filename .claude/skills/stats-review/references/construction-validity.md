@@ -93,7 +93,7 @@ directions. They never soften a verified error.
   "worst case" that moves every planning value to its unfavourable end is a stack.
   Where each change alone leaves the statement intact and only the stack does not, the
   finding is joint sensitivity ("at least 80% power under each change alone, about
-  75% under all three together"), never a refutation on its own.
+  70% under all three together"), never a refutation on its own.
 - **Inside the supported range.** A changed planning value comes from the range the
   sources support (the assumption ledger). A value from outside it, or for a planning
   value that has no source, is a stress test, named as one: it shows how far the

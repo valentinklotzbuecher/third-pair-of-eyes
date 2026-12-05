@@ -86,28 +86,28 @@ for the registry's rate only).
 
 ## A worst case that moves three values at once
 
-*Case A: an SSE plans 110 participants per arm, 99 evaluable after 10% dropout, for a
-difference of 8 points analysed with adjustment for baseline (standard deviation 20,
-correlation with baseline 0.5), and states "at least 80% power". The cited studies
-report standard deviations of 18 to 22, correlations of 0.4 to 0.6 and dropout of 8%
-to 18%. The review's first draft reads: "under realistic assumptions the power
-collapses to 75%".* The 75% is one scenario with all three values at the unfavourable
-end of their ranges: a stack. One at a time, a standard deviation of 22 gives 84%, a
-correlation of 0.4 gives 86% and a dropout of 18% gives 87%; the planning values give
-90%. The manifest carries the product's calculation as `baseline`, the three as
+*Case A: an SSE plans 108 participants per arm, 99 evaluable after 8% dropout, for a
+difference of 9 points analysed with adjustment for baseline (standard deviation 24,
+correlation with baseline 0.6), and states "at least 80% power". The cited studies
+report standard deviations of 22 to 27, correlations of 0.45 to 0.7 and dropout of 7%
+to 17%. The review's first draft reads: "under realistic assumptions the power
+collapses to 70%".* The 70% is one scenario with all three values at the unfavourable
+end of their ranges: a stack. One at a time, a standard deviation of 27 gives 83%, a
+correlation of 0.45 gives 84% and a dropout of 17% gives 87%; the planning values give
+91%. The manifest carries the product's calculation as `baseline`, the three as
 `single_change` and the joint scenario as `stacked`, naming the three in
 `stacked_from`. The statement holds: every value the sources support leaves at least
-80%. The finding is joint sensitivity, written with all the numbers: 90% at the
-planning values, 84% to 87% with any one value at its unfavourable end, about 75% with
-all three there. A standard deviation of 26, which no cited source reports, would be a
+80%. The finding is joint sensitivity, written with all the numbers: 91% at the
+planning values, 83% to 87% with any one value at its unfavourable end, about 70% with
+all three there. A standard deviation of 31, which no cited source reports, would be a
 stress test and shows nothing against the statement.
 
-*Case B: a report estimates a difference of 4.0 points (95% interval 1.0 to 7.0). The
-review re-fits the model in the per-protocol set, 74% of the participants: 3.4 points
-(−0.1 to 6.9). First draft: "the effect does not survive the per-protocol analysis".*
-The estimate keeps 85% of its size and the interval is wider by about a sixth, as the
-smaller set alone would make it; it includes the primary estimate. The two analyses
-are not distinguishable, and the finding says that, with both estimates and
+*Case B: a report estimates a difference of 4.5 points (95% interval 1.1 to 7.9). The
+review re-fits the model in the per-protocol set, 74% of the participants: 3.8 points
+(−0.1 to 7.8). First draft: "the effect does not survive the per-protocol analysis".*
+The estimate keeps about 85% of its size and the interval is wider by about a sixth,
+as the smaller set alone would make it; it includes the primary estimate. The two
+analyses are not distinguishable, and the finding says that, with both estimates and
 intervals. Had the same restriction been run on the four secondary endpoints as well,
 the finding would give the count: in how many of the five the conclusion changed, and
 which did not move.
@@ -134,14 +134,14 @@ row is `narrower`, ground `reach`.
 
 ## "No difference" with a wide interval
 
-*Case: a report concludes that pain at 12 weeks "did not differ" between two
-rehabilitation schedules: difference 3.0 points on a 0 to 100 scale, 95% interval −4.5
-to 10.5, p = 0.43. The SAP names 10 points as the clinically relevant difference; no
-document states an equivalence margin; the report adds that the trial was planned with
-80% power to detect 10 points.* The thresholds go on the row first: no margin exists,
-and the smallest difference that matters is 10 points. The 90% interval is −3.3 to
-9.3, so differences above 9.3 points are excluded and a difference of 9 points, close
-to the clinically relevant one, is not. The statement is `narrower`, ground `reach`:
-the kernel is the outer bound, and the planned power decides nothing. Had the interval
-reached 10 points, the row would be `not established`. It would hold only with a
-margin below 10 points, fixed before the results, that contains the whole interval.
+*Case: a report concludes that sleep duration at week 26 "did not differ" between two
+dosing times: difference 7 minutes, 95% interval −10.5 to 24.5, p = 0.43. The SAP
+names 25 minutes as the clinically relevant difference; no document states an
+equivalence margin; the report adds that the trial was planned with 80% power to
+detect 25 minutes.* The thresholds go on the row first: no margin exists, and the
+smallest difference that matters is 25 minutes. The 90% interval is −7.7 to 21.7, so
+differences above 21.7 minutes are excluded and a difference of 21 minutes, close to
+the clinically relevant one, is not. The statement is `narrower`, ground `reach`: the
+kernel is the outer bound, and the planned power decides nothing. Had the interval
+reached 25 minutes, the row would be `not established`. It would hold only with a
+margin below 25 minutes, fixed before the results, that contains the whole interval.

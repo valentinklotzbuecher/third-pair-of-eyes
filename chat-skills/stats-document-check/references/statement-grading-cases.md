@@ -33,7 +33,7 @@ planning value it is sensitive to (the assumption ledger's `warrant` and
   `CONTESTED` value's reported range; a `TRANSPORTED` value, whose range for this
   population is unknown), or when the summary states the number without its condition.
   The kernel names the range in which the number holds ("at least 80% power for a
-  standard deviation up to 12 points; 67% at 14 points, which the cited registry also
+  standard deviation up to 11 points; 66% at 13 points, which the cited registry also
   reports").
 - `not established` when the recomputation fails at the product's own stated values
   (ground `error`), when the source cited for a value contradicts it (`error`), or
@@ -142,8 +142,8 @@ increase") only the bound on that side counts.
   (`methods/gelman_stern_2006_difference_test.md`), never on each subgroup's own
   significance.
 - Few or no events bound a risk only as far as the sample goes: the kernel is the
-  upper confidence bound of the rate or of the rate difference (no events among 60
-  participants exclude, at the one-sided 95% level, rates above about 5%).
+  upper confidence bound of the rate or of the rate difference (no events among 75
+  participants exclude, at the one-sided 95% level, rates above about 4%).
 - "No significant difference" or "no evidence of a difference" in the summary,
   abstract or conclusion, with no size or precision beside it, is judged as a
   statement of no difference. Elsewhere it holds as stated when the test did not

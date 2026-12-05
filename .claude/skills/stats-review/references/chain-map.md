@@ -124,7 +124,7 @@ reads these headings and the table's columns:
 ## Joints
 | Joint | Links | What must match | Found | Basis | Verdict | Statements | Evidence |
 |---|---|---|---|---|---|---|---|
-| J1 | 4 → 5 | [the standard deviation's time point] | [source: 6 months; endpoint: 12 months] | tested | diverges | ST02, ST05 | analysis/code-and-data/assumption-ledger.csv (A2) |
+| J1 | 4 → 5 | [the standard deviation's time point] | [source: week 8; endpoint: week 26] | tested | diverges | ST02, ST05 | analysis/code-and-data/assumption-ledger.csv (A2) |
 
 ## Joined-up assessment
 [One paragraph.]
