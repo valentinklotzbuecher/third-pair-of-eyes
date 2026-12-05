@@ -39,8 +39,9 @@ justified `NOT_APPLICABLE` are recorded here too, so the gap is visible.
 ## [Sections the stage requires]
 
 Each section the stage's SKILL requires beyond these goes here, between Findings and
-Leads: for `statements`, the supportable version of each primary statement, the
-statement ledger, the statement-test matrix and the draft answers.
+Leads: for `statements`, where the chain connects and where it does not (from the
+chain map), the supportable version of each primary statement, the statement ledger,
+the statement-test matrix and the draft answers.
 
 ## Leads for later stages
 

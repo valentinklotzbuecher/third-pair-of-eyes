@@ -24,8 +24,9 @@ once more, fresh, on the corrected reports, scoped as below.
 
 - `00_ASSIGNMENT.md` and `00_INTAKE.md` (the questions, the data mode, the depth).
 - The statement ledger (`analysis/statements/statement-ledger.csv` and
-  `review/statements-REPORT.md`) with the statements stage's provisional `holds`, and
-  the draft answers (`analysis/statements/questions.csv`).
+  `review/statements-REPORT.md`) with the statements stage's provisional `holds`, the
+  chain map (`analysis/statements/chain-map.md`, unless it is a `NOT_APPLICABLE` stub)
+  and the draft answers (`analysis/statements/questions.csv`).
 - The findings of every stage and module report: `review/document-REPORT.md`,
   `review/code-and-data-REPORT.md`, `analysis/code-and-data/*-REPORT.md`.
 - The challenge reports (`review/challenge-REPORT*.md`), read in full. At depth
@@ -85,19 +86,26 @@ Write these sections, in this order, under the title
 2. **`## Status`**: `COMPLETE`, `INTERIM` (name what is open) or `BLOCKED`; the depth;
    whether the challenge stage ran; the data mode and what it left unverified.
 3. **`## What the product establishes and what it does not`**: the bottom line, in
-   prose. First what the evidence establishes, with its numbers. Then what it does not,
-   led by the finding that removes or narrows the most of the primary statements,
-   followed by every other `primary` row that does not hold. Say of each whether a
-   check contradicts the statement or the statement reaches beyond its support; a
-   qualifier the summary drops is named as that, with the location of the qualifier.
-   No one-word verdict.
+   prose. Where the chain map applies, start from its joined-up assessment as the
+   challenge left it. First what the evidence establishes, with its numbers, and
+   whether the chain connects end to end. Then what it does not, led by the finding
+   that removes or narrows the most of the primary statements, followed by every
+   other `primary` row that does not hold. Each joint that diverges keeps its basis in
+   the sentence (`tested`: a check compared the two sides; `descriptive`: read from
+   the text, its effect not computed), and the sentence asserts the gap, never an
+   alternative the review did not establish. Say of each row whether a check
+   contradicts the statement or the statement reaches beyond its support; a qualifier
+   the summary drops is named as that, with the location of the qualifier. No one-word
+   verdict.
 4. **`## Cross-cutting findings`**: where several findings bear on one thing (the
    planning values, the endpoint definition, the analysis population, a code path that
    feeds several tables), one finding that states what they do together. Each is a
    `### G1. <title>` block with a `bears on:` line naming the statements it touches,
    then what the findings show together, with evidence paths, what it removes (which
-   statements become `not established` or `narrower`) and what survives. Write `None.`
-   when there are none.
+   statements become `not established` or `narrower`) and what survives. Joints of the
+   chain map that diverge and together remove or narrow a primary statement are one
+   such finding, naming each joint's basis; a `descriptive` divergence narrows and
+   never removes. Write `None.` when there are none.
 5. **`## Statement ledger`**: one table, every row of the statements stage's ledger:
    `| Statement (location) | Kind | Centrality | Holds | Ground | Kernel | Not
    established | Strongest defence | Status |`, rows in the statements stage's order.

@@ -1,8 +1,9 @@
 ---
 name: statements
 description: >-
-  Third review stage: build the statement ledger, one row per load-bearing statement
-  of the product (result, calculation, planning assumption, specification or
+  Third review stage: map the product's links and whether they connect (the chain
+  map), then build the statement ledger, one row per load-bearing statement of the
+  product (result, calculation, planning assumption, specification or
   interpretation), recording how central it is, whether it holds, whether a row that
   does not hold rests on an error or on reach, what survives, what is not established
   and the strongest defence; and draft the answers to the questions in the
@@ -15,10 +16,33 @@ A printed number is not a finding, and a plan is not adequate because it is writ
 down. Work from the surviving evidence to what each statement of the product can carry,
 then test it.
 
+## The chain map, first
+
+Before the first ledger row, map how the product's argument hangs together and
+whether its links connect: `analysis/statements/chain-map.md`, written by the rules in
+`../references/chain-map.md` (for a long product by a bounded agent in its own
+context). It lists the links from the question to the number or conclusion, checks
+each joint between adjacent links (the same endpoint, population, effect measure,
+test, estimand, error rates and counts on both sides) and states once where the chain
+connects end to end and where it does not.
+
+- Every ledger row on a joint that diverges carries the divergence in its `holds`,
+  `ground` and `not_established`; once the ledger exists, the map's `Statements` column
+  names the rows on each joint.
+- A `tested` divergence can narrow or fail a row. A `descriptive` one narrows at most.
+  An `untested` joint leaves the rows on it `INTERIM` (a feasible check is unrun),
+  `unverifiable` (the product's materials make the check impossible) or
+  `unverified-here` (the review could not obtain what the check needs).
+- A joint that diverges and that no earlier finding covers is a finding of this stage.
+  A chain that connects end to end is said to connect, in the report.
+- A check the map needs and no stage ran is logged in the check manifest (family
+  `chain-alignment`) and in `results.csv`, like every calculation the review builds.
+
 ## Start from the artifacts
 
-Read `analysis/code-and-data/results.csv`, `spec-map.csv`, `assumption-ledger.csv`
-(where it exists), `analysis/document/*.csv`, the stage reports and the module reports:
+Read `analysis/statements/chain-map.md`, `analysis/code-and-data/results.csv`,
+`spec-map.csv`, `assumption-ledger.csv` (where it exists), `analysis/document/*.csv`,
+the stage reports and the module reports:
 the files, never a remembered number. Screen every result row:
 
 - `validity` not `clean` → evidence that the procedure is uninformative here, never a
@@ -154,8 +178,9 @@ grade by its rule whenever a row is one of these:
    power for what effect under which assumptions; what the primary analysis estimates
    and under which handling of intercurrent events; what the result shows, for whom,
    how large, against what comparator, with what uncertainty.
-3. **Test it** (`../references/statement-test-matrix.md`): printed contradictions and
-   version leads from `document`; each assumption against its source
+3. **Test it** (`../references/statement-test-matrix.md`): the joints of the chain
+   map, cited from the matrix and not rebuilt in a second table; printed
+   contradictions and version leads from `document`; each assumption against its source
    (`../references/source-protocol.md`; for planning values and effect sizes, the
    independent literature, `../references/literature-protocol.md`); design validity;
    whether a conclusion reaches beyond its evidence (a non-significant difference
@@ -183,6 +208,7 @@ answered`. The verdict stage decides the final answers.
 
 ## Output
 
+`analysis/statements/chain-map.md` (or its `NOT_APPLICABLE` stub), and
 `review/statements-REPORT.md` from `../assets/report-template.md`: findings `S1, S2, …`,
 then the supportable version of each primary statement, the statement ledger table
 (with `Centrality`, `Holds` and `Ground` columns; later tools read them), the

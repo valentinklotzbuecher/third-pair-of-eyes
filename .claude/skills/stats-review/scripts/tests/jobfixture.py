@@ -161,6 +161,33 @@ No rows moved.
 """
 
 
+CHAIN_MAP = """\
+# Chain map — Example trial
+
+## Status
+
+COMPLETE
+
+## Chain
+
+1. "the proportion of responders at week 12" (p. 1)
+2. "a control rate of 0.40" (p. 2)
+3. "100 participants give 80% power" (Summary, p. 1)
+
+## Joints
+
+| Joint | Links | What must match | Found | Basis | Verdict | Statements | Evidence |
+|---|---|---|---|---|---|---|---|
+| J1 | 2 → 3 | the rate that enters the calculation | 0.40 in the text and in the code | tested | connects | ST01 | work/logs/ss.log |
+| J2 | 1 → 2 | the control rate's population and time point | no source is named | descriptive | untested | ST02 | analysis/code-and-data/assumption-ledger.csv (A1) |
+
+## Joined-up assessment
+
+The calculation uses the printed rate; whether that rate describes this population at
+week 12 is not settled, because the product names no source.
+"""
+
+
 def write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
@@ -245,6 +272,7 @@ def make_job(root, ptype="sse", mode="none", npf="dat/calc.rds (saved simulation
           "Q1,Is the sample size driven mainly by the treatment effect?,Yes,ST01,answered,log\n"
           "Q2,Should non-proportional hazards be discussed?,No,ST01,answered,log\n")
     write(f"{ast}/driver-matrix.csv", "driver_id,statement\nDR1,ST01\n")
+    write(f"{ast}/chain-map.md", CHAIN_MAP)
     write(f"{j}/SYNTHESIS.md", SYNTHESIS)
     return j
 

@@ -63,6 +63,13 @@ statements
       holds; at least one primary row.
   S3  analysis/statements/questions.csv has one row per assignment question, `status`
       in {answered, partly answered, cannot be answered from the materials}.
+  S4  analysis/statements/chain-map.md: the stub `Status: NOT_APPLICABLE — <reason>`,
+      or the sections Status, Chain, Joints and Joined-up assessment within the
+      map's length; a Joints table with unique `J` IDs, `Basis` in {tested,
+      descriptive} and `Verdict` in {connects, diverges, untested}; a `tested` joint
+      names an existing path in the job tree; an `untested` joint is `descriptive`;
+      a joint that diverges names a ledger row, and every row named exists. A
+      primary ledger row on no joint WARNs.
 challenge (depth standard and full only)
   X1  review/challenge-REPORT*.md exists with sections (a) to (g).
 verdict
@@ -113,6 +120,8 @@ ENUM = {
     "centrality": {"primary", "supporting", "peripheral"},
     "holds": {"holds", "narrower", "not established"},
     "ground": {"error", "reach", "none"},
+    "basis": {"tested", "descriptive"},
+    "joint": {"connects", "diverges", "untested"},
     "status": {"settled", "interim", "untested", "unverifiable", "unverified-here"},
     "q_status": {"answered", "partly answered", "cannot be answered from the materials"},
     "where": {"text", "code", "text and code", "unresolved"},
@@ -128,6 +137,8 @@ SYNTHESIS_SECTIONS = [
     "Data and reproducibility", "Findings", "Limits of this review", "Counts",
 ]
 SHARED_IGNORE = ("work/logs/", "work/results/", "work/challenge/", "work/pkg/")
+CHAIN_SECTIONS = ("Status", "Chain", "Joints", "Joined-up assessment")
+JOB_PATH = re.compile(r"\b(?:review|work|analysis|lit|0\d_\w+)/[\w./-]*\w")
 EVIDENCE_PATH = re.compile(r"\b(?:review|work|analysis|0\d_\w+)/[\w./-]+|\b[\w-]+/[\w./-]*\.\w{1,5}\b")
 _SPLIT = r"\(\s*(\d+)\s+not established\s*,\s*(\d+)\s+narrower\s*\)"
 HEADER = re.compile(r"^Verification:\s*(\w+)\s*·\s*(\d+)\s+errors?\s*" + _SPLIT +
@@ -453,6 +464,7 @@ def check_statements(g, assign):
             g.fail("S1", "review/statements-REPORT.md has no table with Centrality, Holds and "
                          "Ground columns.")
     rel, rows = ledger_rows(g)
+    check_chain_map(g, rows)
     if rows:
         for col in ("kind", "centrality", "holds", "ground", "status"):
             g.enum("S2", rel, rows, col, col)
@@ -487,6 +499,86 @@ def check_statements(g, assign):
         if len(qrows) != len(questions):
             g.fail("S3", f"{rel} has {len(qrows)} rows for {len(questions)} assignment questions.")
         g.enum("S3", rel, qrows, "status", "q_status")
+
+
+def check_chain_map(g, rows):
+    """S4: the map of the product's links and joints, written before the ledger."""
+    rel = f"{AST}/chain-map.md"
+    if not g.exists(rel) or not open(g.path(rel), encoding="utf-8").read().strip():
+        g.fail("S4", f"{rel} is missing or empty: map the product's links and their joints "
+                     "before the ledger (references/chain-map.md), or write the stub "
+                     "`Status: NOT_APPLICABLE — <reason>`.")
+        return
+    text = open(g.path(rel), encoding="utf-8").read()
+    if re.search(r"(?m)^Status:\s*NOT_APPLICABLE", text):
+        if not re.search(r"(?m)^Status:\s*NOT_APPLICABLE\s*[—–-]+\s*\S", text):
+            g.fail("S4", f"{rel}: the NOT_APPLICABLE stub gives no reason.")
+        return
+    titles = {t.strip().lower() for lvl, t, _ in jf.md_sections(g.path(rel)) if lvl == 2}
+    for s in CHAIN_SECTIONS:
+        if s.lower() not in titles:
+            g.fail("S4", f"{rel} has no `## {s}` section.")
+    g.length("S4", rel, text, "chain map")
+    m = re.search(r"(?ms)^## Joined-up assessment\s*$(.*?)(?=^## |\Z)", text)
+    if m and not m.group(1).strip():
+        g.fail("S4", f"{rel}: the joined-up assessment is empty.")
+    need = ("joint", "basis", "verdict", "statements", "evidence")
+    tabs = [(hdr, trows) for hdr, trows in jf.md_tables(text)
+            if set(need) <= {h.lower() for h in hdr}]
+    if not tabs:
+        g.fail("S4", f"{rel} has no Joints table with Joint, Basis, Verdict, Statements and "
+                     "Evidence columns.")
+        return
+    hdr, trows = tabs[0]
+    col = {h.lower(): i for i, h in enumerate(hdr)}
+
+    def cell(tr, k):
+        return tr[col[k]].strip().strip("`") if col[k] < len(tr) else ""
+
+    if not trows:
+        g.fail("S4", f"{rel}: the Joints table has no rows; a product with no joint gets the "
+                     "NOT_APPLICABLE stub.")
+    known = {(r.get("row_id") or "").strip() for r in rows or []}
+    seen, on_joint = set(), set()
+    for tr in trows:
+        jid = cell(tr, "joint")
+        if not re.fullmatch(r"J\d+", jid):
+            g.fail("S4", f"{rel}: joint ID {jid!r} is not J<number>.")
+        elif jid in seen:
+            g.fail("S4", f"{rel}: duplicate joint {jid}.")
+        seen.add(jid)
+        basis, verdict = cell(tr, "basis").lower(), cell(tr, "verdict").lower()
+        if basis not in ENUM["basis"]:
+            g.fail("S4", f"{rel}: {jid} has Basis {cell(tr, 'basis')!r}; expected tested or "
+                         "descriptive.")
+        if verdict not in ENUM["joint"]:
+            g.fail("S4", f"{rel}: {jid} has Verdict {cell(tr, 'verdict')!r}; expected connects, "
+                         "diverges or untested.")
+        if verdict == "untested" and basis == "tested":
+            g.fail("S4", f"{rel}: {jid} is untested on a tested basis; a joint no check "
+                         "compared is descriptive.")
+        if basis == "tested":
+            paths = [x.rstrip(".") for x in JOB_PATH.findall(cell(tr, "evidence"))]
+            if not paths:
+                g.fail("S4", f"{rel}: {jid} is tested but its Evidence names no path in the "
+                             "job tree.")
+            elif not any(g.exists(x) for x in paths):
+                g.fail("S4", f"{rel}: {jid} is tested but none of its evidence exists "
+                             f"({', '.join(paths)}).")
+        sts = re.findall(r"\bST\d+\b", cell(tr, "statements"))
+        on_joint.update(sts)
+        if verdict == "diverges" and not sts:
+            g.fail("S4", f"{rel}: {jid} diverges but names no statement row; a difference no "
+                         "statement rests on is not a divergence.")
+        if known:
+            for s in sts:
+                if s not in known:
+                    g.fail("S4", f"{rel}: {jid} names {s}, which is not in the statement "
+                                 "ledger.")
+    for r in rows or []:
+        rid = (r.get("row_id") or "").strip()
+        if (r.get("centrality") or "").strip().lower() == "primary" and rid not in on_joint:
+            g.warn("S4", f"{rel}: primary row {rid} is on no joint.")
 
 
 def check_challenge(g, assign):

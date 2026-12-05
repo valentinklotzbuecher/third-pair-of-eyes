@@ -132,6 +132,72 @@ def test_statement_ledger_enums_and_ids(job, capsys):
     assert "is not ST<number>" in out and "'refuted'" in out
 
 
+def test_chain_map_required(job, capsys):
+    p = os.path.join(job, "analysis/statements/chain-map.md")
+    os.remove(p)
+    code, out = gate(job, "statements", capsys)
+    assert code == 1 and "S4" in out and "chain-map.md is missing" in out
+    write(p, "Status: NOT_APPLICABLE — a randomisation list; no statement rests on another\n")
+    code, out = gate(job, "statements", capsys)
+    assert code == 0, out
+    write(p, "Status: NOT_APPLICABLE\n")
+    code, out = gate(job, "statements", capsys)
+    assert code == 1 and "gives no reason" in out
+
+
+def test_chain_map_sections_and_enums(job, capsys):
+    p = os.path.join(job, "analysis/statements/chain-map.md")
+    edit(p, "## Joined-up assessment", "## Assessment")
+    edit(p, "| tested | connects |", "| checked | fine |")
+    edit(p, "| J2 | 1 → 2 |", "| J1 | 1 → 2 |")
+    code, out = gate(job, "statements", capsys)
+    assert code == 1
+    for msg in ("no `## Joined-up assessment`", "Basis 'checked'", "Verdict 'fine'",
+                "duplicate joint J1"):
+        assert msg in out, msg
+
+
+def test_tested_joint_needs_existing_evidence(job, capsys):
+    p = os.path.join(job, "analysis/statements/chain-map.md")
+    edit(p, "| ST01 | work/logs/ss.log |", "| ST01 | the recomputation |")
+    code, out = gate(job, "statements", capsys)
+    assert code == 1 and "names no path in the job tree" in out
+    edit(p, "| ST01 | the recomputation |", "| ST01 | work/logs/absent.log |")
+    code, out = gate(job, "statements", capsys)
+    assert code == 1 and "none of its evidence exists" in out
+
+
+def test_diverging_joint_names_a_ledger_row(job, capsys):
+    p = os.path.join(job, "analysis/statements/chain-map.md")
+    edit(p, "| descriptive | untested | ST02 |", "| descriptive | diverges | — |")
+    code, out = gate(job, "statements", capsys)
+    assert code == 1 and "diverges but names no statement row" in out
+    edit(p, "| descriptive | diverges | — |", "| descriptive | diverges | ST09 |")
+    code, out = gate(job, "statements", capsys)
+    assert code == 1 and "ST09, which is not in the statement ledger" in out
+
+
+def test_untested_joint_is_descriptive_and_primary_row_warns(job, capsys):
+    p = os.path.join(job, "analysis/statements/chain-map.md")
+    edit(p, "| descriptive | untested | ST02 |", "| tested | untested | ST02 |")
+    edit(p, "| tested | connects | ST01 |", "| tested | connects | — |")
+    code, out = gate(job, "statements", capsys)
+    assert code == 1 and "untested on a tested basis" in out
+    assert "WARN S4" in out and "primary row ST01 is on no joint" in out
+
+
+def test_long_chain_map_fails_for_a_short_product(job, capsys):
+    p = os.path.join(job, "analysis/statements/chain-map.md")
+    with open(p, "a", encoding="utf-8") as fh:
+        fh.write("word " * 600)
+    short_product(job, 2)
+    code, out = gate(job, "statements", capsys)
+    assert code == 1 and "a chain map for a short product" in out
+    short_product(job, 40)
+    code, out = gate(job, "statements", capsys)
+    assert code == 0, out
+
+
 def test_question_rows_must_match(job, capsys):
     p = os.path.join(job, "analysis/statements/questions.csv")
     lines = open(p, encoding="utf-8").read().splitlines()

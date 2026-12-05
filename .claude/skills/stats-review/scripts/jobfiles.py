@@ -41,9 +41,9 @@ SHORT_PAGES = 10
 TOLERANCE = 1.25
 WORD_LIMITS = {
     "short": {"stage report": 1500, "module report": 600, "challenge report": 1500,
-              "synthesis": 3000},
+              "synthesis": 3000, "chain map": 400},
     "long": {"stage report": 4000, "module report": 2000, "challenge report": 4000,
-             "synthesis": 8000},
+             "synthesis": 8000, "chain map": 1000},
 }
 
 

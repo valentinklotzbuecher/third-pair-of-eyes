@@ -84,6 +84,26 @@ participants, the row holds with a note; if it moves N beyond recruitment, the
 sample-size statement is `narrower`, ground `reach` (nothing contradicts it; it holds
 for the registry's rate only).
 
+## Links that each check out and do not connect
+
+*Case: a report. The SAP's primary estimand is the difference in mean change at week
+24 in all randomised participants, whatever treatment they received. The code fits
+the model to participants with a week-24 value; the primary table reproduces from the
+code; the text quotes the table correctly; the conclusion says the treatment "improves
+function in patients with" the condition.* Every link passes its own check: the model
+is the specified one, the table is what the code makes, the text matches the table.
+The chain map sets the links side by side. The joint between the estimand's
+population and the analysis set is `tested` (the specification-map row that compares
+the SAP's definition with the filter in the code) and `diverges`; the joint between
+the estimate and the conclusion's population is `descriptive`. The joined-up
+assessment: the numbers are consistent from the code to the conclusion, and the chain
+does not connect at the population, since the estimate describes participants with a
+week-24 value while the estimand and the conclusion speak of all randomised
+participants. What the estimate would be for all randomised participants is not known
+from the product, and the assessment does not guess it. The result row is `narrower`,
+ground `error` (the code does not implement the printed analysis set); the conclusion
+row is `narrower`, ground `reach`.
+
 ## "No difference" with a wide interval
 
 *Case: a report concludes that pain at 12 weeks "did not differ" between two

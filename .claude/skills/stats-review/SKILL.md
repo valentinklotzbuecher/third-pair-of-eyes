@@ -254,7 +254,8 @@ request in its report; the coordinator relays it.
 │   ├── code-and-data/  spec-map.csv · feasibility-matrix.csv · construction-ledger.md ·
 │   │                   battery-manifest.csv · results.csv · data-findings.csv (shared) ·
 │   │                   assumption-ledger.csv (SSE) · module-walk.md · <module>-REPORT.md
-│   └── statements/     statement-ledger.csv · questions.csv · driver-matrix.csv
+│   └── statements/     chain-map.md · statement-ledger.csv · questions.csv ·
+│                       driver-matrix.csv
 ├── work/          pkg/ (working copy of 01_product) · synthetic/ · scripts/ · logs/ ·
 │                  results/ · challenge/ · annotated/ · digest/ · followup/
 └── SYNTHESIS.md   the verdict stage's deliverable
@@ -299,6 +300,7 @@ size (`scripts/jobfiles.py`, `size_class`).
 | Stage report (document, code-and-data, statements) | 1,500 | 4,000 |
 | Module report | 600 | 2,000 |
 | Challenge report | 1,500 | 4,000 |
+| Chain map | 400 | 1,000 |
 | `SYNTHESIS.md` | 3,000 | 8,000 |
 | The form's general comments, issues and answers | 1,000 | 3,000 |
 
@@ -320,10 +322,12 @@ artifacts. Applicability is decided per result family or calculation
    Quarto/R mechanics), the code run under the job's data mode, the data or
    data-contract audit, the assumption and fragility battery, and the diagnostic
    modules the design calls for.
-3. **`statements/`**: the statement ledger (for each load-bearing statement: how
-   central it is, whether it holds and, if not, whether on an error or on reach, what
-   survives, what is not established, the strongest defence) and draft answers to the
-   assignment questions. Provisional until the verdict.
+3. **`statements/`**: the chain map (the product's links side by side, whether each
+   joint between them connects, and one assessment of the whole), then the statement
+   ledger (for each load-bearing statement: how central it is, whether it holds and,
+   if not, whether on an error or on reach, what survives, what is not established,
+   the strongest defence) and draft answers to the assignment questions. Provisional
+   until the verdict.
 4. **`challenge/`**, required before a verdict at depths `standard` and `full`: a fresh
    agent on the verdict model, never the context that wrote the stage reports, gets
    `challenge/SKILL.md`, the packet and the evidence under test (every ledger row and

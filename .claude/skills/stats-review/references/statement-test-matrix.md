@@ -16,9 +16,14 @@ claim-test matrix.
 | effect on statement | the clause retained, narrowed, replaced or removed |
 | status / defence | the ledger status (settled, INTERIM, untested, unverifiable, unverified-here); the strongest defence and whether it was tested |
 
-## Calculation chains
+## Chains
 
-Split a sample size statement into at least:
+The links of a calculation or a result are mapped once, in
+`analysis/statements/chain-map.md` (`chain-map.md`). The matrix takes its propositions
+from those links and cites the joints (`J1`, `J2`, …) in its evidence column; it does
+not rebuild the chain in a second table.
+
+**A sample size statement** is split into at least:
 
 1. each planning value → its source;
 2. the effect → its clinical and empirical rationale;
@@ -29,10 +34,8 @@ Split a sample size statement into at least:
 
 A recomputation that agrees fills only rows 3 and 4.
 
-## Result chains
-
-Split a result statement into the estimand, the analysis set, the estimate with its
-interval, the handling of missing data and intercurrent events, and the
+**A result statement** is split into the estimand, the analysis set, the estimate with
+its interval, the handling of missing data and intercurrent events, and the
 interpretation. "Significant" fills only the estimate row; "effective" needs every
 row.
 

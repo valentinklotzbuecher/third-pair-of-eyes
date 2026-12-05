@@ -30,7 +30,9 @@ one.
   ledger has one undirected evidence column, sort it yourself); every finding in the
   stage and module reports; every draft answer to an assignment question; and every
   calculation the review built itself that a finding rests on (recomputations,
-  variants of the product's code, synthetic data generators and known-truth tests).
+  variants of the product's code, synthetic data generators and known-truth tests);
+  and the chain map (`analysis/statements/chain-map.md`): its joints and its joined-up
+  assessment.
 - **Packet**: {job root}: `00_ASSIGNMENT.md`, `00_INTAKE.md`, the untouched
   `01_product/` and `02_governing/`, `lit/`, `review/extracts/`, and the data the job's
   data mode allows (never more).
@@ -88,6 +90,12 @@ Test every element for each of these:
 - **A reach filed as an error**: a row's ground is `error` only where a check you can
   rebuild contradicts the statement; an unsourced value, or a conclusion wider than its
   analysis, is `reach`.
+- **A divergence made out of wording**: a joint of the chain map recorded as diverging
+  where the documents reconcile its two sides, or where no statement rests on the
+  difference.
+- **A described difference written as a measured break**: a `descriptive` joint whose
+  effect on a statement is given a size, or an alternative (the right value, the
+  intended analysis) asserted as established where no document says it.
 - **An attack on a statement the product does not make**: find every quoted statement
   on the printed page and read the whole sentence for its qualifiers ("for planning",
   "as a conservative approximation").
@@ -126,6 +134,11 @@ Test every element for each of these:
   source cited for it contradicts, recorded as `reach`.
 - **A summary graded on the body's wording**: a limit the body states and the summary
   drops belongs to the row as printed in the summary.
+- **A joint recorded as connecting on the product's say-so**: `tested` with no artifact
+  that compared its two sides, or both sides read from the same sentence.
+- **A break the chain map missed**: findings in separate reports that together show two
+  links to be about different things (another time point, population, test or
+  estimand). It goes in as ADD.
 - **A rescue that carries the same defect**: a statement saved by other evidence that
   rests on the same planning value, the same code path or the same assumption.
 
