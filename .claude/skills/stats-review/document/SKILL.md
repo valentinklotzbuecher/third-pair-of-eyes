@@ -88,6 +88,13 @@ Walk every summary, table, figure, caption and conclusion of the rendered produc
   same everywhere, to the stated rounding. A planning value in a caption that differs
   from the one in the text and the code is a finding even when the plotted curve is
   right.
+- A result or number in the summary, abstract or conclusion carries the limits the
+  body states for it: the analysis set, the population or subgroup, the time point,
+  the condition or planning values it holds under, a label such as post hoc or
+  exploratory. A limit the body states and the summary drops is a finding where it
+  changes what a reader will take the result to show, with both locations, and a lead
+  for `statements` (`../references/statement-grading-cases.md`, a qualifier the summary
+  drops).
 - Ns and denominators flow: randomised = analysed + excluded with reasons, per arm;
   every table's N matches its analysis set; a percentage's denominator is stated or
   recoverable.
@@ -121,6 +128,24 @@ Walk every summary, table, figure, caption and conclusion of the rendered produc
   section; a scan that finds none writes one row `NONE_FOUND` naming them (a
   header-only file cannot be told from a skipped scan). A general statement backed by a check on a subset of scenarios is a
   lead for `code-and-data`.
+- **Statements of no difference** join the same scan and file. A sentence saying that
+  a difference, an effect, a risk or an interaction is absent, negligible or
+  acceptable ("no difference", "comparable", "equally effective", "non-inferior",
+  "well tolerated", "no safety signal", "consistent across subgroups"), or reporting
+  "no significant difference" in the summary, abstract or conclusion with no size
+  beside it, is a claim about an interval and a margin, read by the rule for it in
+  `../references/statement-grading-cases.md` as far as the print allows. The row cites
+  the printed estimate and its interval (`ci_from_p()` where only an estimate and its
+  p-value are printed) and the margin a governing document or the product states, or
+  says that none is stated; in a plan, the margin, its justification and the planned
+  analysis against it. `SUPPORTED` only where the interval lies inside the margin;
+  `QUALIFIED` where the sentence rests on a non-significant test or on an interval with
+  no margin, the row giving the largest difference the interval still allows;
+  `UNRESOLVED` where the print gives no interval and none can be derived. Power never
+  decides. Where that largest difference reaches one the product itself treats as
+  relevant (the effect its sample size was planned for, a difference it calls
+  clinically relevant), it is a finding. Each row is a lead for `statements`, which
+  grades the statement.
 - Figures: axis labels, units and captions name the plotted quantity; a reference
   line or annotated value matches the text. A figure the text reads for more than it
   can show (a contrast between panels whose scales may differ, curves called "clearly
