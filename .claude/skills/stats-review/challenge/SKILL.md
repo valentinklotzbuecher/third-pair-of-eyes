@@ -80,6 +80,15 @@ Test every element for each of these:
 - **A test with no power read as a refutation**, and **an uninformative estimate read
   as a null**: an interval containing both zero and the planning effect refutes
   nothing; say what the data cannot say.
+- **Sensitivity results that could not count**
+  (`../references/construction-validity.md`, sensitivity discipline): a variant with
+  several changes cited without its single changes; one failing scenario cited from a
+  family without the count of those that held; a planning value from outside the range
+  the sources support; a loss of precision, or Monte Carlo noise, written as a
+  collapse; a subset read without the test of the difference; a covariate the review
+  added that is measured after randomisation. A correction of a verified defect is
+  exempt: low precision does not restore what a correction removed. A variant
+  relabelled as a correction is tested here.
 - **A significant estimate read as refuting a statement of negligible difference**:
   where the interval lies inside the margin, the statement holds as negligible, not
   zero, however small the p-value.
@@ -141,6 +150,8 @@ Test every element for each of these:
   estimand). It goes in as ADD.
 - **A rescue that carries the same defect**: a statement saved by other evidence that
   rests on the same planning value, the same code path or the same assumption.
+- **A rescue that could not count**: the one favourable scenario of a family, a
+  variant with several changes, or a subset, cited for the product without the rest.
 
 ## Calculations the review built itself
 

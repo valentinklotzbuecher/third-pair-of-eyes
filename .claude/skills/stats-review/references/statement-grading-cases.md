@@ -41,7 +41,11 @@ planning value it is sensitive to (the assumption ledger's `warrant` and
   range is supported (`reach`).
 
 An input that barely moves the number decides nothing, whatever its grade. A hedge in
-wording only ("approximately", "at least"), without the values, shields nothing.
+wording only ("approximately", "at least"), without the values, shields nothing. The
+supported range is taken one planning value at a time: a scenario that moves several
+at once is reported as joint sensitivity, and narrows the row only where the product
+claims the number for that scenario (`construction-validity.md`, sensitivity
+discipline).
 
 ## An interpretation argued from context
 

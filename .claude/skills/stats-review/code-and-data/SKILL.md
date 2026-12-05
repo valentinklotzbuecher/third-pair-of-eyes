@@ -203,7 +203,7 @@ are design choices and go to the construction ledger.
 **Manifest**, `analysis/code-and-data/battery-manifest.csv` (template
 `../assets/battery-manifest.csv`), one row per check, an unrunnable check a row too:
 `id | family | hypothesis | spec | data_mode | artifact | seed | state | validity |
-row_role | notes`.
+row_role | variant_class | stacked_from | perturbation_group | notes`.
 - `state`: `done` (executed and inspected) · `NONREPRODUCED` · `PROXY` (name the
   substitute and its limits) · `BLOCKED` · `DATA_NOT_SHARED` · `NOT_RUN` ·
   `NOT_APPLICABLE`.
@@ -217,6 +217,12 @@ row_role | notes`.
 - A run that stops is `BLOCKED` with its error. A check that yields no number still
   gets a results row, with the outcome in `notes` and `estimate` empty.
 - `data_mode`: `none`, `synthetic` or `shared`, the mode the check ran under.
+- `variant_class`, on every row that runs the product's calculation or analysis or a
+  variant of it: `baseline` · `correction` · `single_change` · `stacked` · `subset` ·
+  `external` (`../references/construction-validity.md`, sensitivity discipline); blank
+  on other checks. `stacked_from`: on a `stacked` row, the IDs of its single-change
+  parents, separated by semicolons. `perturbation_group`: one label on all rows that
+  run the same change across scenarios, outcomes, time points or tables.
 
 **Results**, `analysis/code-and-data/results.csv` (schema `../assets/results.csv`):
 every check that produced a number, with the printed value beside it where one exists.
@@ -237,7 +243,11 @@ otherwise only as far as reconciling the run with the print needs.
 4. **Choices the product avoided**: the defensible alternatives it did not try (a
    stratified analysis, the prespecified covariates, a different handling of
    intercurrent events, a less optimistic planning value within the cited range), run
-   where the mode allows, and named as untested where it does not.
+   where the mode allows, and named as untested where it does not. One change at a
+   time: a variant that changes several choices at once is run only beside each of its
+   single changes, and a planning value outside the range the sources support is a
+   stress test, labelled as one
+   (`../references/construction-validity.md`, sensitivity discipline).
 5. **Modules**: for every result family and calculation, walk the table below and fire
    every module whose condition holds; record the walk in
    `analysis/code-and-data/module-walk.md` as a table `| Module | Decision | Condition
@@ -283,7 +293,10 @@ otherwise only as far as reconciling the run with the print needs.
    Simulation and resampling loops follow `../references/simulation-harness.md`.
 6. **Account for survival**: name each surviving check's role beside the statement it
    bears on; a re-run of the product's own number is stability, not corroboration; a
-   margin with no valid test is recorded as untested.
+   margin with no valid test is recorded as untested. Where one change was run across
+   several scenarios, outcomes or tables, report the count (in how many the conclusion
+   changed, which did not change, which moved in the product's favour), and report a
+   variant that only lost precision as that.
 
 **Gate.** `python3 <stats-review skill>/scripts/check_job.py --root <job> --stage
 code-and-data` must pass before `COMPLETE`. Run it once the fired modules have

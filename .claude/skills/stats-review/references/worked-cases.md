@@ -84,6 +84,34 @@ participants, the row holds with a note; if it moves N beyond recruitment, the
 sample-size statement is `narrower`, ground `reach` (nothing contradicts it; it holds
 for the registry's rate only).
 
+## A worst case that moves three values at once
+
+*Case A: an SSE plans 110 participants per arm, 99 evaluable after 10% dropout, for a
+difference of 8 points analysed with adjustment for baseline (standard deviation 20,
+correlation with baseline 0.5), and states "at least 80% power". The cited studies
+report standard deviations of 18 to 22, correlations of 0.4 to 0.6 and dropout of 8%
+to 18%. The review's first draft reads: "under realistic assumptions the power
+collapses to 75%".* The 75% is one scenario with all three values at the unfavourable
+end of their ranges: a stack. One at a time, a standard deviation of 22 gives 84%, a
+correlation of 0.4 gives 86% and a dropout of 18% gives 87%; the planning values give
+90%. The manifest carries the product's calculation as `baseline`, the three as
+`single_change` and the joint scenario as `stacked`, naming the three in
+`stacked_from`. The statement holds: every value the sources support leaves at least
+80%. The finding is joint sensitivity, written with all the numbers: 90% at the
+planning values, 84% to 87% with any one value at its unfavourable end, about 75% with
+all three there. A standard deviation of 26, which no cited source reports, would be a
+stress test and shows nothing against the statement.
+
+*Case B: a report estimates a difference of 4.0 points (95% interval 1.0 to 7.0). The
+review re-fits the model in the per-protocol set, 74% of the participants: 3.4 points
+(−0.1 to 6.9). First draft: "the effect does not survive the per-protocol analysis".*
+The estimate keeps 85% of its size and the interval is wider by about a sixth, as the
+smaller set alone would make it; it includes the primary estimate. The two analyses
+are not distinguishable, and the finding says that, with both estimates and
+intervals. Had the same restriction been run on the four secondary endpoints as well,
+the finding would give the count: in how many of the five the conclusion changed, and
+which did not move.
+
 ## Links that each check out and do not connect
 
 *Case: a report. The SAP's primary estimand is the difference in mean change at week

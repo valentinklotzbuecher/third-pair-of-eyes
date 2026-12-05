@@ -88,6 +88,73 @@ def test_synthetic_result_with_printed_value_fails(tmp_path, capsys):
     assert code == 1 and "synthetic runs are never compared" in out
 
 
+MANIFEST = "analysis/code-and-data/battery-manifest.csv"
+VARIANT_ROWS = (
+    "B3,N,N at the registry's SD,closed form,none,work/logs/ss.log,NA,done,clean,"
+    "verdict-bearing,single_change,,sd-range,\n"
+    "B4,N,N at 15% dropout,closed form,none,work/logs/ss.log,NA,done,clean,"
+    "verdict-bearing,single_change,,,\n"
+    "B5,N,N at both,closed form,none,work/logs/ss.log,NA,done,clean,"
+    "verdict-bearing,stacked,B3;B4,,\n")
+VARIANT_RESULTS = "".join(
+    f"RES,{i},N,N,none,,,{n},,,,,,closed form,NA,done,clean,verdict-bearing,work/logs/ss.log,\n"
+    for i, n in (("B3", 118), ("B4", 106), ("B5", 126)))
+
+
+def with_variants(job, rows=VARIANT_ROWS):
+    for rel, more in ((MANIFEST, rows), ("analysis/code-and-data/results.csv", VARIANT_RESULTS)):
+        path = os.path.join(job, rel)
+        write(path, open(path, encoding="utf-8").read() + more)
+
+
+def test_stack_beside_its_single_changes_passes(job, capsys):
+    with_variants(job)
+    code, out = gate(job, "code-and-data", capsys)
+    assert code == 0, out
+    assert "perturbation_group 'sd-range' has one row (B3)" in out
+
+
+def test_manifest_needs_the_variant_columns(job, capsys):
+    path = os.path.join(job, MANIFEST)
+    text = open(path, encoding="utf-8").read()
+    write(path, text.replace("variant_class,stacked_from,perturbation_group,", "")
+                    .replace("baseline,,,", "").replace(",,,\n", "\n"))
+    code, out = gate(job, "code-and-data", capsys)
+    assert code == 1 and "lacks columns: variant_class, stacked_from, perturbation_group" in out
+
+
+def test_variant_class_enum(job, capsys):
+    edit(os.path.join(job, MANIFEST), "baseline,,,", "worst case,,,")
+    code, out = gate(job, "code-and-data", capsys)
+    assert code == 1 and "variant_class = 'worst case'" in out
+
+
+def test_stack_needs_two_parents_in_the_manifest(job, capsys):
+    with_variants(job, VARIANT_ROWS.replace("stacked,B3;B4,", "stacked,B3,"))
+    code, out = gate(job, "code-and-data", capsys)
+    assert code == 1 and "names at least two single-change rows" in out
+    with_variants(job, "B6,N,N at all three,closed form,none,work/logs/ss.log,NA,done,clean,"
+                       "verdict-bearing,stacked,B5;B9;B6,,\n")
+    code, out = gate(job, "code-and-data", capsys)
+    assert "stacked_from names B5, itself `stacked`" in out
+    assert "stacked_from names B9, which is not a row" in out
+    assert "stacked_from names the row itself" in out
+
+
+def test_stack_that_ran_needs_its_single_changes_run(job, capsys):
+    with_variants(job, VARIANT_ROWS.replace(
+        "work/logs/ss.log,NA,done,clean,verdict-bearing,single_change,,,",
+        "NA,NA,not_run,clean,verdict-bearing,single_change,,,"))
+    code, out = gate(job, "code-and-data", capsys)
+    assert code == 1 and "the stack ran but its single change B4 did not (state not_run)" in out
+
+
+def test_stacked_from_only_on_a_stacked_row(job, capsys):
+    with_variants(job, VARIANT_ROWS.replace("single_change,,sd-range,", "single_change,B1;B4,,"))
+    code, out = gate(job, "code-and-data", capsys)
+    assert code == 1 and "stacked_from on a row whose variant_class is single_change" in out
+
+
 def test_done_row_needs_results_row(job, capsys):
     p = os.path.join(job, "analysis/code-and-data/results.csv")
     lines = open(p, encoding="utf-8").read().splitlines()

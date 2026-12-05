@@ -65,12 +65,20 @@ script or printed page wherever a row turns on it.
    row or finding ID as a noun. State findings, not what the review did. Every number
    traces to a report, log or printed page in the job tree; give the path.
 
-7. **Proportion.** `SYNTHESIS.md` stays within its length (at most about 3,000 words
+7. **Sensitivity results are reported whole**
+   (`../references/construction-validity.md`, sensitivity discipline). A finding that
+   cites a variant with several changes gives the result of each change alone beside
+   it, and says "jointly sensitive" where only the combination fails. A finding that
+   cites one of a family of scenarios gives the count: in how many the conclusion
+   changed, which held, which moved in the product's favour. A variant that only lost
+   precision, or whose interval still covers the product's estimate, is never said to
+   make a result collapse, break, fail, disappear or vanish, nor to refute it.
+8. **Proportion.** `SYNTHESIS.md` stays within its length (at most about 3,000 words
    for a short product, 8,000 for a long one; Proportion in `../SKILL.md`): ledger
    cells a phrase each, a sentence where a cell needs a reason; each finding in a few
    lines with its evidence paths. Detail stays in the stage reports the synthesis
    cites.
-8. **At depth `quick`** you also compile the consistency review: once `SYNTHESIS.md`
+9. **At depth `quick`** you also compile the consistency review: once `SYNTHESIS.md`
    passes its gate, run `stats-consistency-review` steps 0 to 6; its verify pass runs in
    a fresh context.
 

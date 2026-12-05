@@ -69,7 +69,10 @@ product. `NOT_APPLICABLE` when the product states none.
   recompute N (or power at the fixed N) across the range the evidence supports, and
   enter the movement in `effect_on_N`. An input that moves N beyond the planned
   recruitment, or power below the stated target, across its supported range is the
-  finding; an input that barely moves N is reported as such, whatever its grade. Where
+  finding; an input that barely moves N is reported as such, whatever its grade. Move
+  one input at a time; a scenario that moves several at once is reported beside each of
+  its single changes, and a grid of scenarios with the count of those that keep the
+  target (`../../references/construction-validity.md`, sensitivity discipline). Where
   the product prints a sensitivity table, check that the text's summary of it is
   supported (`analysis/document/sensitivity-claims.csv`), and extend it where it varies
   the inputs that matter least.

@@ -241,9 +241,12 @@ def make_job(root, ptype="sse", mode="none", npf="dat/calc.rds (saved simulation
           "exhibit,required_inputs,input_status,runs_under_data_mode\nTable 4,planning values,in job,yes\n")
     write(f"{acd}/construction-ledger.md", "# Construction ledger\n\n- alpha 0.05\n")
     write(f"{acd}/battery-manifest.csv",
-          "id,family,hypothesis,spec,data_mode,artifact,seed,state,validity,row_role,notes\n"
-          "B1,N,recompute N,closed form,none,work/logs/ss.log,NA,done,clean,verdict-bearing,\n"
-          "B2,report,printed table,needs data,none,NA,NA,data_not_shared,clean,verdict-bearing,\n")
+          "id,family,hypothesis,spec,data_mode,artifact,seed,state,validity,row_role,"
+          "variant_class,stacked_from,perturbation_group,notes\n"
+          "B1,N,recompute N,closed form,none,work/logs/ss.log,NA,done,clean,verdict-bearing,"
+          "baseline,,,\n"
+          "B2,report,printed table,needs data,none,NA,NA,data_not_shared,clean,verdict-bearing,"
+          ",,,\n")
     write(f"{acd}/results.csv",
           "record_type,spec_id,family,quantity,data_mode,printed_value,printed_location,estimate,"
           "std_error,ci_low,ci_high,p_value,n,method,seed,state,validity,row_role,artifact,notes\n"

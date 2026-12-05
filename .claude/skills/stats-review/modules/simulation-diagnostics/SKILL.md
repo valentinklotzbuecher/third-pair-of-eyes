@@ -45,7 +45,10 @@ load-bearing number has a closed form; name them.
 - **Monte Carlo error.** For a simulated power p from R replicates, MCSE = √(p(1 − p)/R)
   (0.8 at R = 2,000: 0.89 percentage points). Report it beside every simulated number
   the product prints, and check any MCSE the product states. A difference between two
-  simulated numbers smaller than about 2·√2·MCSE is not a difference.
+  simulated numbers smaller than about 2·√2·MCSE is not a difference. The review's own
+  runs meet the same bar: a re-run within that band of the printed number agrees with
+  it, and a simulated power within about 2·MCSE of the target is shown neither to
+  reach it nor to miss it.
 - **Grid search.** "The smallest grid value reaching 80% power" selects on noise: with
   2,000 replicates, a grid point whose true power is 79.0% passes 80% with probability
   about 14%, and among several grid points just below the target the chance that one

@@ -42,7 +42,11 @@ code-and-data
   C4  battery-manifest.csv: columns, enums (`state`, `validity`, `row_role`,
       `data_mode`); `data_mode` never above the assignment's mode (`shared` rows need
       mode shared; `synthetic` rows need mode synthetic or shared); artifact-bearing
-      states (done, NONREPRODUCED, PROXY) name an existing artifact.
+      states (done, NONREPRODUCED, PROXY) name an existing artifact. `variant_class`
+      blank or in {baseline, correction, single_change, stacked, subset, external}; a
+      `stacked` row names in `stacked_from` at least two other rows of the manifest,
+      none of them `stacked`, and where it ran, each of them ran too; `stacked_from`
+      only on `stacked` rows. A `perturbation_group` with one row WARNs.
   C5  results.csv: columns; every artifact-bearing manifest row has a results row
       (by spec_id = id, or by artifact); rows with data_mode `synthetic` carry no
       `printed_value` (a synthetic run is never compared with a printed number);
@@ -114,6 +118,7 @@ ENUM = {
               "not_run", "not_applicable"},
     "validity": {"clean", "unvalidated", "invalid"},
     "row_role": {"verdict-bearing", "rebuttal", "harness"},
+    "variant": {"baseline", "correction", "single_change", "stacked", "subset", "external"},
     "data_mode": {"none", "synthetic", "shared"},
     "warrant": {"sourced", "derived", "contested", "transported", "unanchored", "convenience"},
     "kind": {"result", "calculation", "assumption", "specification", "interpretation"},
@@ -368,6 +373,50 @@ def module_walk(g, depth):
     return out
 
 
+def cell(row, col):
+    """A manifest cell, stripped; NA reads as blank."""
+    v = (row.get(col) or "").strip()
+    return "" if v.upper() == "NA" else v
+
+
+def check_variants(g, rel, man):
+    """C4: a variant with several changes is read only beside each of its single changes."""
+    by_id = {cell(r, "id"): r for r in man}
+    groups = {}
+    for i, r in enumerate(man, 2):
+        rid = cell(r, "id")
+        cls = cell(r, "variant_class").lower()
+        parents = [p.strip() for p in cell(r, "stacked_from").split(";") if p.strip()]
+        if cell(r, "perturbation_group"):
+            groups.setdefault(cell(r, "perturbation_group"), []).append(rid)
+        if cls != "stacked":
+            if parents:
+                g.fail("C4", f"{rel} line {i}: stacked_from on a row whose variant_class is "
+                             f"{cls or 'blank'}; only a `stacked` row names parents.")
+            continue
+        if len(set(parents) - {rid}) < 2:
+            g.fail("C4", f"{rel} line {i}: a `stacked` row names at least two single-change "
+                         "rows in stacked_from, separated by semicolons.")
+        ran = cell(r, "state").lower() in ARTIFACT_STATES
+        for p in parents:
+            if p == rid:
+                g.fail("C4", f"{rel} line {i}: stacked_from names the row itself.")
+            elif p not in by_id:
+                g.fail("C4", f"{rel} line {i}: stacked_from names {p}, which is not a row of "
+                             "the manifest.")
+            elif cell(by_id[p], "variant_class").lower() == "stacked":
+                g.fail("C4", f"{rel} line {i}: stacked_from names {p}, itself `stacked`; name "
+                             "the single changes.")
+            elif ran and cell(by_id[p], "state").lower() not in ARTIFACT_STATES:
+                g.fail("C4", f"{rel} line {i}: the stack ran but its single change {p} did not "
+                             f"(state {cell(by_id[p], 'state') or 'blank'}); a stack is read "
+                             "only beside each of its single changes.")
+    for label, ids in sorted(groups.items()):
+        if len(ids) == 1:
+            g.warn("C4", f"{rel}: perturbation_group {label!r} has one row ({ids[0]}); a group "
+                         "holds every row that runs the same change.")
+
+
 def check_code_and_data(g, assign):
     mode = jf.data_mode(assign) or "none"
     depth = jf.depth(assign)
@@ -385,11 +434,14 @@ def check_code_and_data(g, assign):
             g.fail("C3", f"{rel} is missing or empty.")
     rel = f"{ACD}/battery-manifest.csv"
     man = g.csv("C4", rel, ["id", "family", "hypothesis", "spec", "data_mode", "artifact",
-                            "seed", "state", "validity", "row_role"])
+                            "seed", "state", "validity", "row_role", "variant_class",
+                            "stacked_from", "perturbation_group"])
     if man:
         for col, key in (("state", "state"), ("validity", "validity"),
                          ("row_role", "row_role"), ("data_mode", "data_mode")):
             g.enum("C4", rel, man, col, key)
+        g.enum("C4", rel, man, "variant_class", "variant", allow_blank=True)
+        check_variants(g, rel, man)
         for i, r in enumerate(man, 2):
             dm = (r.get("data_mode") or "").strip().lower()
             if dm in MODE_RANK and MODE_RANK[dm] > MODE_RANK.get(mode, 0):

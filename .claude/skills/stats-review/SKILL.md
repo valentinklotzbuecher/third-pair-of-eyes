@@ -121,6 +121,13 @@ core modules and what is out of scope.
      the alternative at least as defensible; never count it as an omission.
    - **What the data mode allows.** A run on synthetic data establishes how the code
      behaves; it never supports or contradicts a printed number.
+   - **How a variant counts.** A variant the review builds is a correction of a
+     verified defect, which counts whatever its precision, or a test, which counts
+     only as far as it could have come out either way: one change at a time, inside
+     the range the evidence supports, with the count of every scenario run and not
+     only the one that failed, and a loss of precision written as a loss of precision
+     (`references/construction-validity.md`, sensitivity discipline). The same holds
+     for a variant that rescues the product.
 9. **Inference at the level the design demands.** Clustered or centre-randomised
    designs account for the clustering; stratified randomisation puts the
    stratification factors in the analysis or says why not; repeated measures model

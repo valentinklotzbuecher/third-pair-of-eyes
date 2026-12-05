@@ -68,3 +68,60 @@ product's analysis.
 A ratio, share or bound computed from estimates carries the uncertainty of its inputs.
 Two numbers that agree to several decimals across different samples, windows or
 methods coincide until shown to be the same object.
+
+## Variants the review runs: sensitivity discipline
+
+A review that tries scenarios until one fails has done to the product what a product
+does when it tries specifications until one is significant. The rules below bind every
+variant the review builds of a calculation or an analysis (another planning value,
+covariate set, analysis set, handling of missing data, test or subgroup), in both
+directions. They never soften a verified error.
+
+- **A correction or a test** (`variant_class` in the check manifest). `baseline`: the
+  product's own calculation or analysis as the product specifies it, re-run or
+  recomputed. `correction`: the repair of a verified defect (a formula, a unit, a
+  coding error, a value its cited source does not give, code that does not implement
+  the printed specification, inference below the level the design demands) that
+  changes nothing else. `single_change`: one choice changed. `stacked`: more than one
+  choice changed at once. `subset`: part of the data or of the population. `external`:
+  a value or data the product does not cite. Only a correction counts whatever its
+  precision: the corrected number replaces the product's. Every other class is a test
+  and must be able to count (`../SKILL.md`, the rule on checks that count): at least as
+  defensible as the product's choice, and able to come out either way.
+- **One change at a time.** A `stacked` variant cited for or against a statement names
+  its single-change parents in `stacked_from`, each run and reported beside it. A
+  "worst case" that moves every planning value to its unfavourable end is a stack.
+  Where each change alone leaves the statement intact and only the stack does not, the
+  finding is joint sensitivity ("at least 80% power under each change alone, about
+  75% under all three together"), never a refutation on its own.
+- **Inside the supported range.** A changed planning value comes from the range the
+  sources support (the assumption ledger). A value from outside it, or for a planning
+  value that has no source, is a stress test, named as one: it shows how far the
+  number depends on the value, never that the number is wrong.
+- **Less precise is not different.** Say how far the estimate moved and how far the
+  precision fell, separately. A variant whose estimate keeps most of its size while
+  its interval widens (as a rule: at least three quarters of the estimate, a standard
+  error more than a quarter larger), or whose interval still covers the product's
+  estimate, shows a loss of precision or is uninformative; a simulated number within
+  Monte Carlo error of the printed one agrees with it
+  (`../modules/simulation-diagnostics/SKILL.md`). On such a variant the words
+  "collapses", "breaks", "fails", "disappears", "vanishes" and "refuted" are wrong:
+  state the estimate, the interval and what they cannot separate.
+- **The whole family.** Where one change is run across several scenarios, outcomes,
+  time points or tables, the rows share a `perturbation_group`, and every finding that
+  cites one of them gives the count: in how many of the group the conclusion changed,
+  which rows did not change and which moved in the product's favour. One failing
+  scenario cited without the others, or one rescuing scenario cited against the rest,
+  is the same error.
+- **Subsets.** A subset is read beside the test of the difference between it and the
+  rest (the interaction; `methods/gelman_stern_2006_difference_test.md`), never as
+  "driven by" or "absent in" from its own significance. Leaving out one centre or
+  cluster at a time is an influence check and exempt. A subset of a subset bears on no
+  statement unless the SAP specifies it.
+- **Covariates the review adds** meet the product's own standard: measured before
+  randomisation or exposure, and prespecified or justified
+  (`methods/cinelli_forney_pearl_2024_bad_controls.md`). A covariate measured later is
+  added only with the reason why it is not on the path from treatment to outcome.
+- **What keeps its full weight**: a verified error, a correction, the source's own
+  value in place of the product's, the planned analysis in place of the test the
+  calculation assumed, a single well-founded change that removes a statement.
