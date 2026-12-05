@@ -75,8 +75,10 @@ Each miss is a FAIL, and the fix is to do the missing work, not to note it.
 - **The printed product and its source.** Run `python3 <stats-review-audit
   skill>/scripts/check_coverage.py --root <job>`. Every printed table and figure has a
   ledger row; every code chunk is named in the specification map, a ledger, a report or
-  a log; every file the code reads has a feasibility row. Fix by deriving the row, or
-  rule it not applicable with a reason in `coverage-na.csv`.
+  a log; every file the code reads has a feasibility row. Logged is not checked: a
+  table or figure whose ledger rows record it only as not run fails. Fix by deriving
+  the row or running the check, or rule it not applicable with a reason in
+  `coverage-na.csv`.
 - **The statements.** Re-read the product's summary, conclusions and the sections its
   profile names. Every load-bearing sentence maps to a ledger row; a missing statement
   gets its row (and goes through the challenge stage before the verdict re-run).
@@ -106,6 +108,14 @@ d. **Propagation.** Every logged anomaly names the statements it weakens; a corr
    shared input (a planning value, a derived variable, a helper function) is re-run
    through every result family that uses it.
 e. **Traceability.** Every reported number traces to a script and log in the job tree.
+f. **Sweeping sentences.** Run `python3 <stats-review-audit
+   skill>/scripts/check_generalizations.py --root <job> --write`. For each sentence of
+   the synthesis it lists ("every", "all", "none", "only", "always", "never", "in the
+   same direction"), open the table, ledger or log the sentence summarises and confirm
+   every case, then record `verified: <path>` in `work/audit/generalizations.csv`, or
+   `na: <reason>` where the sentence claims nothing about a set of cases. A sentence
+   that one case contradicts is a corrections item, rewritten with the count and the
+   exceptions. Run the script without `--write` until it passes.
 
 ## 3. The corrections list
 

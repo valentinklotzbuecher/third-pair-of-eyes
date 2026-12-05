@@ -151,6 +151,25 @@ rebuilt against all the columns it feeds; mismatch triage in order: rounding, re
 categories, variance estimator or interval method, which chunk produced the table. Do
 not write "reproduces" before this comparison exists.
 
+**A figure is reproduced like a table**; "descriptive" is no exemption. Rebuild the
+plotted values from the drawing code or the objects it reads, check the sample, window
+and filters the caption states against the code, and compare the rebuilt values with
+the printed figure (`../SKILL.md`, Agents and cost: figures are print): where a power
+curve crosses its target, the numbers at risk and the medians of a survival plot, a
+forest plot's estimates and intervals against the table they repeat, a flow diagram's
+counts against the analysis sets. Check what the drawing does to the reading (axis
+limits and breaks, a shared or a free scale between panels, a log scale, smoothing, a
+curve made monotone, a survival curve drawn past the point where few remain at risk),
+and redraw where the reading depends on it. Every sentence the text hangs on a figure
+is checked against the plotted values.
+
+**Every printed table and figure ends in a recorded state** in the manifest, in a row
+that names it: `done`, `NONREPRODUCED`, `PROXY`, `BLOCKED` with its error,
+`DATA_NOT_SHARED` (one row for a result family names every table and figure it
+prints), or `NOT_APPLICABLE` with a reason (a design schematic, a timeline without
+data). A table or figure with only `NOT_RUN` rows was never examined: run the check,
+record why it cannot run, or leave the stage `INTERIM`.
+
 ## C. Data audit
 
 **Mode `shared`**, the lite pass, always:

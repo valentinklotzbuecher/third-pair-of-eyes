@@ -107,3 +107,36 @@ def test_file_line_inside_chunk_covers_it(tmp_path, capsys):
           "printed_ref,element,code_ref\nFigure 1,curve,p.qmd:10\n"
           "Table 1,alpha,p.qmd:6\nsummary,x,p.qmd:15\n")
     assert check_coverage.main(["--root", j]) == 0, capsys.readouterr().out
+
+
+MANIFEST_HEAD = "id,family,hypothesis,spec,data_mode,artifact,seed,state,validity,row_role,notes\n"
+
+
+def test_logged_is_not_checked(tmp_path, capsys):
+    j = make(tmp_path)
+    write(f"{j}/review/extracts/01_product_p.txt", "Table 1 Table 2 Figure 1 Figure 2\n")
+    man = f"{j}/analysis/code-and-data/battery-manifest.csv"
+    write(man, MANIFEST_HEAD + "B7,curve,reproduce Figure 2,as printed,none,NA,NA,NOT_RUN,"
+                               "clean,verdict-bearing,\n")
+    assert check_coverage.main(["--root", j]) == 1
+    assert "printed Figure 2: logged but never checked" in capsys.readouterr().out
+    assert rows(j)[("printed", "Figure 2")]["status"] == "FAIL"
+    # a second row that gives the figure a state resolves it, whatever the first says
+    write(man, open(man, encoding="utf-8").read()
+          + "B8,curve,read Figure 2 off the page,vector read,none,NA,NA,BLOCKED,clean,"
+            "verdict-bearing,the figure is a bitmap\n")
+    assert check_coverage.main(["--root", j]) == 0, capsys.readouterr().out
+    assert rows(j)[("printed", "Figure 2")]["status"] == "OK"
+
+
+def test_a_row_without_a_state_neither_resolves_nor_fails(tmp_path, capsys):
+    j = make(tmp_path)
+    write(f"{j}/review/extracts/01_product_p.txt", "Table 1 Table 2 Figure 1 Figure 2\n")
+    write(f"{j}/analysis/statements/driver-matrix.csv", "driver_id,statement\nDR1,Figure 2 shows it\n")
+    assert check_coverage.main(["--root", j]) == 0, capsys.readouterr().out
+    write(f"{j}/analysis/statements/statement-ledger.csv",
+          "row_id,statement,status\nST04,the curve in Figure 2 crosses 80%,INTERIM\n")
+    assert check_coverage.main(["--root", j]) == 1
+    assert "printed Figure 2: logged but never checked" in capsys.readouterr().out
+    write(f"{j}/coverage-na.csv", "ref,reason\nFigure 2,decorative copy of Figure 1\n")
+    assert check_coverage.main(["--root", j]) == 0, capsys.readouterr().out

@@ -73,14 +73,19 @@ script or printed page wherever a row turns on it.
    changed, which held, which moved in the product's favour. A variant that only lost
    precision, or whose interval still covers the product's estimate, is never said to
    make a result collapse, break, fail, disappear or vanish, nor to refute it.
-8. **Proportion.** `SYNTHESIS.md` stays within its length (at most about 3,000 words
+8. **A sweeping sentence is confirmed case by case.** "Every", "all", "none", "only",
+   "always", "never" and "in the same direction" are written of a set of checks,
+   scenarios, values or tables only where the table, ledger or log beside the sentence
+   confirms each case. Otherwise give the count and name the exceptions ("four of
+   the five planning values name a source; the dropout rate does not").
+9. **Proportion.** `SYNTHESIS.md` stays within its length (at most about 3,000 words
    for a short product, 8,000 for a long one; Proportion in `../SKILL.md`): ledger
    cells a phrase each, a sentence where a cell needs a reason; each finding in a few
    lines with its evidence paths. Detail stays in the stage reports the synthesis
    cites.
-9. **At depth `quick`** you also compile the consistency review: once `SYNTHESIS.md`
-   passes its gate, run `stats-consistency-review` steps 0 to 6; its verify pass runs in
-   a fresh context.
+10. **At depth `quick`** you also compile the consistency review: once
+    `SYNTHESIS.md` passes its gate, run `stats-consistency-review` steps 0 to 6; its
+    verify pass runs in a fresh context.
 
 ## SYNTHESIS.md
 

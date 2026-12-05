@@ -12,7 +12,12 @@ with a reason in coverage-na.csv (`ref,reason`):
    text (review/extracts/ dumps of 01_product PDFs, else pdftotext of the PDFs in
    01_product/) must be named in a ledger (analysis/**.csv) — the arithmetic checks,
    specification map, sensitivity claims, consistency matrix, manifest, results or
-   statement ledger. Named only in a report: WARN (confirm it was checked).
+   statement ledger. Named only in a report: WARN (confirm it was checked). Logged
+   is not checked: a table or figure whose ledger rows record it only as unexamined
+   (a `state`, `status`, `result` or `classification` cell that reads NOT_RUN,
+   INTERIM, not run, not checked, skipped, pending, TODO or unchecked) while no row
+   gives it another state FAILs. A row that names it and records no state counts
+   for neither.
 2. SOURCE SURFACE. Every R chunk of the product's Quarto source (by label, or
    `chunk@<line>` when unlabelled) must be named in the specification map, a ledger,
    a report or a log under work/logs/: a chunk never named was never read.
@@ -26,6 +31,7 @@ Exit 0 on PASS, 1 on FAIL.
 import argparse
 import csv
 import glob
+import io
 import json
 import os
 import re
@@ -41,6 +47,10 @@ REF = re.compile(r"\b(Table|Figure|Fig\.)\s+((?:[A-Z]\.?)?\d+[A-Za-z]?)\b")
 CHUNK_OPEN = re.compile(r"^\s*```+\s*\{\s*r\b([^}]*)\}\s*$", re.I)
 CHUNK_CLOSE = re.compile(r"^\s*```+\s*$")
 LABEL_OPT = re.compile(r"^\s*#\|\s*label\s*:\s*(\S+)")
+STATE_COLS = ("state", "status", "result", "classification")
+UNCHECKED = re.compile(
+    r"\bnot[\s_-]+(?:yet[\s_-]+)?(?:run|done|checked|assessed|examined|audited|attempted)\b"
+    r"|\bINTERIM\b|\bskipped\b|\bpending\b|\bTODO\b|\bunchecked\b", re.I)
 
 
 def product_text(root):
@@ -102,7 +112,7 @@ def corpus(root, pattern_dirs):
     return out
 
 
-def mentioned(ref, texts):
+def ref_pattern(ref):
     kind, ident = (ref.split(" ", 1) + [""])[:2] if ref.startswith(("Table ", "Figure ")) else (None, None)
     if kind:
         pats = [rf"\b{kind}\s*{re.escape(ident)}\b"]
@@ -110,10 +120,35 @@ def mentioned(ref, texts):
             pats.append(rf"\bFig\.?\s*{re.escape(ident)}\b")
         if kind == "Table":
             pats.append(rf"\bTab\.?\s*{re.escape(ident)}\b")
-        rx = re.compile("|".join(pats), re.I)
-    else:
-        rx = re.compile(rf"(?<![A-Za-z0-9_-]){re.escape(ref)}(?![A-Za-z0-9_-])")
+        return re.compile("|".join(pats), re.I)
+    return re.compile(rf"(?<![A-Za-z0-9_-]){re.escape(ref)}(?![A-Za-z0-9_-])")
+
+
+def mentioned(ref, texts):
+    rx = ref_pattern(ref)
     return [p for p, t in texts.items() if rx.search(t)]
+
+
+def only_logged(ref, ledgers):
+    """True when the ledger rows that name `ref` record it only as unexamined: at least
+    one row's state cell says so and no row gives it another state."""
+    rx = ref_pattern(ref)
+    unchecked = resolved = False
+    for text in ledgers.values():
+        rows = [r for r in csv.reader(io.StringIO(text)) if r]
+        if not rows:
+            continue
+        head = [h.strip().lower() for h in rows[0]]
+        cols = [i for i, h in enumerate(head) if h in STATE_COLS]
+        for r in rows[1:]:
+            if not rx.search(", ".join(r)):
+                continue
+            states = [r[i].strip() for i in cols if i < len(r) and r[i].strip()]
+            if any(UNCHECKED.search(s) for s in states):
+                unchecked = True
+            elif states:
+                resolved = True
+    return unchecked and not resolved
 
 
 def chunk_mentioned(c, texts):
@@ -171,7 +206,11 @@ def main(argv=None):
 
     for ref in printed_refs(text):
         led = mentioned(ref, ledgers)
-        if led:
+        if led and only_logged(ref, ledgers):
+            record("printed", ref, "FAIL", led,
+                   "logged but never checked: its ledger rows record it as unexamined and "
+                   "none gives it another state (run the check, or record why it cannot run)")
+        elif led:
             record("printed", ref, "OK", led)
         else:
             rep = mentioned(ref, reports)

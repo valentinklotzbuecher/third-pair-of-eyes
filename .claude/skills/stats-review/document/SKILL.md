@@ -122,7 +122,11 @@ Walk every summary, table, figure, caption and conclusion of the rendered produc
   header-only file cannot be told from a skipped scan). A general statement backed by a check on a subset of scenarios is a
   lead for `code-and-data`.
 - Figures: axis labels, units and captions name the plotted quantity; a reference
-  line or annotated value matches the text.
+  line or annotated value matches the text. A figure the text reads for more than it
+  can show (a contrast between panels whose scales may differ, curves called "clearly
+  separated" or "almost identical" with no number behind the words, a difference read
+  where no interval is drawn, a trend read off a cut axis) is passed to
+  `code-and-data` as a lead that names the sentence and the page.
 
 This section appears in the report even when everything agrees; a later blocked stage
 does not excuse skipping it.
