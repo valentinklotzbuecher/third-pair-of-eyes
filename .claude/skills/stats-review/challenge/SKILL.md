@@ -23,16 +23,20 @@ one.
 
 ## Inputs (filled in by the orchestrator)
 
-- **Evidence under test**: every statement-ledger row verbatim, with its holds,
-  ground, kernel, status, and the findings and evidence paths it rests on in both
-  directions
-  (what the review counted against the statement and what it counted for it; where the
-  ledger has one undirected evidence column, sort it yourself); every finding in the
-  stage and module reports; every draft answer to an assignment question; and every
-  calculation the review built itself that a finding rests on (recomputations,
-  variants of the product's code, synthetic data generators and known-truth tests);
-  and the chain map (`analysis/statements/chain-map.md`): its joints and its joined-up
-  assessment.
+- **Evidence under test**: `work/challenge/evidence-under-test.md`, written by
+  `../scripts/build_challenge_packet.py` from the files on disk, never by the agent
+  that dispatched you. It holds every statement-ledger row verbatim (holds, ground,
+  kernel, status, evidence); every draft answer to an assignment question; the chain
+  map's joints and joined-up assessment; every finding in the stage and module
+  reports, by report and line, with what it bears on and its evidence paths; every
+  check the review ran, with its result; and the variants the review built
+  (recomputations under another value, variants of the product's code), each beside
+  the baseline of its family, a variant with several changes beside its single
+  changes, a change run across several scenarios with all its rows. It lists and
+  points: open the reports, ledgers and artifacts it names. Sort a row's evidence
+  yourself into what the review counted against the statement and what it counted for
+  it. A packet that is missing, or that lacks a ledger row you were given, goes back
+  to the coordinator before you start.
 - **Packet**: {job root}: `00_ASSIGNMENT.md`, `00_INTAKE.md`, the untouched
   `01_product/` and `02_governing/`, `lit/`, `review/extracts/`, and the data the job's
   data mode allows (never more).

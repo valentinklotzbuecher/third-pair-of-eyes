@@ -38,6 +38,12 @@ def test_complete_job_passes(job, capsys):
     assert "PASS" in out
 
 
+def test_intake_without_a_date_warns(job, capsys):
+    edit(os.path.join(job, "00_INTAKE.md"), "Intake date: 2026-01-10\n", "")
+    code, out = gate(job, "intake", capsys)
+    assert code == 0 and "records no `Intake date: <yyyy-mm-dd>`" in out
+
+
 def test_header_only_ledger_fails(job, capsys):
     p = os.path.join(job, "analysis/document/sensitivity-claims.csv")
     write(p, "claim,location,cited_exhibit,scenarios_covered,classification,evidence\n")

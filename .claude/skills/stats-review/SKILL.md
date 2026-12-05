@@ -221,12 +221,14 @@ provider, the data mode and the depth.
 3. **Records, before any stage work.** Write `PROGRESS.md`, `AGENTS.md` and
    `00_INTAKE.md` from `assets/PROGRESS-template.md`, `assets/AGENTS-template.md` and
    `assets/INTAKE-template.md` now, from the assignment and the scan: settings, the
-   questions verbatim numbered `Q1, Q2, …`, the inventory, the product fields and
-   the render environment where the scan found them, and `Suite version: <x>` copied
-   from this skill's `metadata.version` (so a later audit knows what the run was asked
-   to do). Document identities (title, version, date) are filled in as the documents
-   are read; a field not yet known says so. `check_job.py --stage intake` must pass
-   before the document stage starts; every later gate re-checks it.
+   questions verbatim numbered `Q1, Q2, …`, the inventory, the product fields and the
+   render environment where the scan found them, and `Suite version: <x>` copied from
+   this skill's `metadata.version` with `Intake date: <yyyy-mm-dd>` (so a later audit
+   knows what the run was asked to do: the version, and the date for a version that
+   gained requirements after the run began). Document identities (title, version, date)
+   are filled in as the documents are read; a field not yet known says so. `check_job.py
+   --stage intake` must pass before the document stage starts; every later gate
+   re-checks it.
 4. **Extracts.** Dump the product, the governing documents and every `lit/` work the
    review quotes with `pdftotext -layout` into `review/extracts/`; later quote checks
    read only these.
@@ -319,35 +321,42 @@ the text points to. For a short product the statement ledger keeps at most 15 ro
 
 Run in order. Each stage is its own job: open its `SKILL.md` and produce its report and
 artifacts. Applicability is decided per result family or calculation
-(`NOT_APPLICABLE` with a reason), never for the product as a whole.
+(`NOT_APPLICABLE` with a reason), never for the product as a whole. The tag after each
+stage is its kind of task for routing (Agents and cost).
 
-1. **`document/`**, no code: identity and versions of every document, consistency of
-   the product with its governing documents and earlier versions (and, for a report,
-   adherence to the SAP), printed consistency and arithmetic, and the design, estimand
-   and method critique.
-2. **`code-and-data/`**: the code read against the text (the specification map and the
-   Quarto/R mechanics), the code run under the job's data mode, the data or
-   data-contract audit, the assumption and fragility battery, and the diagnostic
-   modules the design calls for.
-3. **`statements/`**: the chain map (the product's links side by side, whether each
-   joint between them connects, and one assessment of the whole), then the statement
-   ledger (for each load-bearing statement: how central it is, whether it holds and,
-   if not, whether on an error or on reach, what survives, what is not established,
-   the strongest defence) and draft answers to the assignment questions. Provisional
-   until the verdict.
-4. **`challenge/`**, required before a verdict at depths `standard` and `full`: a fresh
-   agent on the verdict model, never the context that wrote the stage reports, gets
-   `challenge/SKILL.md`, the packet and the evidence under test (every ledger row and
-   draft answer verbatim, every finding, every calculation the review built, with
-   evidence paths in both directions). It rebuilds what it tests from the untouched
-   product and the printed page and rules STANDS, STANDS WITH CHANGES, WRONG or ADD.
-   Before a WRONG or STANDS WITH CHANGES ruling is relied on, a worker re-runs its
-   load-bearing script and opens the page it cites.
-5. **`verdict/`**: one fresh agent on the verdict model, given `verdict/SKILL.md` and
-   the inputs it names, writes `SYNTHESIS.md`: the bottom line, the cross-cutting
-   findings, the final statement ledger, the recomputation table, the answers to the
-   assignment questions, the data and reproducibility status, the findings and the
-   counts. It never sees the coordinator's reasoning. Nothing re-decides after it.
+1. **`document/`** *(analysis)*, no code: identity and versions of every document,
+   consistency of the product with its governing documents and earlier versions (and,
+   for a report, adherence to the SAP), printed consistency and arithmetic, and the
+   design, estimand and method critique.
+2. **`code-and-data/`** *(analysis, as is each fired module)*: the code read against the
+   text (the specification map and the Quarto/R mechanics), the code run under the job's
+   data mode, the data or data-contract audit, the assumption and fragility battery, and
+   the diagnostic modules the design calls for.
+3. **`statements/`** *(analysis)*: the chain map (the product's links side by side,
+   whether each joint between them connects, and one assessment of the whole), then the
+   statement ledger (for each load-bearing statement: how central it is, whether it
+   holds and, if not, whether on an error or on reach, what survives, what is not
+   established, the strongest defence) and draft answers to the assignment questions.
+   Provisional until the verdict.
+4. **`challenge/`** *(verdict)*, required before a verdict at depths `standard` and
+   `full`: a fresh agent on the verdict model, never the context that wrote the stage
+   reports, gets `challenge/SKILL.md`, the packet and the evidence under test: every
+   ledger row and draft answer verbatim, the chain map's joints and assessment, every
+   finding, every check the review ran and every variant it built beside its baseline,
+   with their evidence paths. `python3 <stats-review
+   skill>/scripts/build_challenge_packet.py --root <job>` writes it to
+   `work/challenge/evidence-under-test.md` from the files on disk (`--rows` and `--out`
+   for one group's rows); the coordinator, which has seen the work under test, neither
+   assembles nor summarises it. The challenge agent rebuilds what it tests from the
+   untouched product and the printed page and rules STANDS, STANDS WITH CHANGES, WRONG
+   or ADD. Before a WRONG or STANDS WITH CHANGES ruling is relied on, a worker
+   *(mechanical)* re-runs its load-bearing script and opens the page it cites.
+5. **`verdict/`** *(verdict)*: one fresh agent on the verdict model, given
+   `verdict/SKILL.md` and the inputs it names, writes `SYNTHESIS.md`: the bottom line,
+   the cross-cutting findings, the final statement ledger, the recomputation table, the
+   answers to the assignment questions, the data and reproducibility status, the
+   findings and the counts. It never sees the coordinator's reasoning. Nothing
+   re-decides after it.
 
 Then, at depth `full`, `stats-review-audit`; then `stats-consistency-review` compiles the
 consistency review in the form. At depth `quick` the first three stages run in one
@@ -432,19 +441,31 @@ every check the stages require still runs.
 "The operator's routing" is whatever the operator or the harness sets for which model
 handles which kind of task; where nothing is set, every agent uses the session's model.
 
-- **Route by kind of task.** *Mechanical* tasks (filing sources, dumping and reading
-  printed pages, re-running scripts and diffing logs, building coverage and
-  bookkeeping artifacts, generating synthetic data from a fixed contract) go to the
-  model the routing assigns to mechanical work. *Judgement* tasks (every stage and
-  module report, the statement ledger, the challenge and the verdict) go to the model
-  it assigns to verdicts. A mechanical worker reports what it found (match or
-  mismatch, the number, the file); it does not rate a statement.
+- **Route by kind of task.** There are three kinds, tagged on each stage and step.
+  *Mechanical*: filing sources, dumping and reading printed pages, re-running scripts
+  and diffing logs, building coverage and bookkeeping artifacts, generating synthetic
+  data from a fixed contract. Its output can be checked by looking, so a cheaper model
+  can do it; a mechanical worker reports what it found (match or mismatch, the number,
+  the file) and rates no statement. *Analysis*: the stage and module reports, the
+  scripts the review writes, the chain map, the provisional statement ledger, and the
+  coordinator. Most of a run's cost is here. *Verdict*: the challenge and the verdict,
+  a few short agents that decide what the review concludes, on the strongest model the
+  routing offers. With one model everything runs on it; with two, analysis and verdict
+  share the stronger. The challenge agent runs on a model at least as strong as the
+  one that wrote what it tests.
+- **Every dispatch names its kind**, and the coordinator sets the model the routing
+  assigns to that kind on the dispatch itself, never by inheritance.
 - **Brief each agent for one bounded job** (a stage, a module, a group of result
   families) with a tool-call budget: for a short product about 50 for a stage agent
   and about 120 for the `quick` review agent; for a long product about 80 for a stage
   agent. An agent past 1.25 times its budget with work left writes its findings to
   their files and its state to `PROGRESS.md`, and stops; a fresh agent resumes from
-  `PROGRESS.md`.
+  `PROGRESS.md`. The limit binds every agent: the coordinator, the challenge agents
+  and the verdict agent as much as a module worker. Size challenge groups before
+  dispatch from the counts at the head of `work/challenge/evidence-under-test.md`.
+- **Read the inputs in one turn.** An agent opens the inputs its brief lists in its
+  first turn, as one batch of reads (by section where a file is long), never one file
+  a turn: every extra turn re-reads everything before it.
 - **The coordinator stays thin.** The agent that dispatches stages and modules reads
   gate outputs and each report's `## Status`, never a stage's logs, scripts or page
   dumps. It never re-runs a stage's scripts and never re-decides a ruling: a doubt goes

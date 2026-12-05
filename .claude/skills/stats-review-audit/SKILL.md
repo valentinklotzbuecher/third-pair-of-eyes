@@ -45,15 +45,17 @@ number or row ID as a noun (`stats-review` rule 10). The data-protection rules o
   review's error (fix it) or correct work showing the *product* fails (keep it). Never
   fix away a true finding.
 - The checklist is the `stats-review` skill at the version the run records (`Suite
-  version:` in `00_INTAKE.md`); `check_spec_drift.py` lists what the run was never asked
-  to do. Record the version you audit against in `CHANGELOG.md`.
+  version:` and `Intake date:` in `00_INTAKE.md`); `check_spec_drift.py` lists what the
+  run was never asked to do: the rows of later versions, and the rows added to its own
+  version on or after the day it began. Record the version you audit against in
+  `CHANGELOG.md`.
 - **Back up with the repository, never with copies.** Commit the job tree before
   applying corrections (a job folder that is not a repository gets `git init`, local,
   no remote; the `jobs/` folder of the third-pair-of-eyes repository is git-ignored, so the
   job's own repository never reaches GitHub). Re-run in place and read drift with
   `git diff`.
 - Size, route and run every worker by `stats-review`'s *Agents and cost* section. Every
-  audit task is mechanical; the one judgement task, a verdict re-run, is the verdict
+  audit task is mechanical; the one verdict task, a verdict re-run, is the verdict
   stage run by its own rules.
 - Unattended, resolve every pause by rule: keep the evidence, record the call and the
   reason, continue.

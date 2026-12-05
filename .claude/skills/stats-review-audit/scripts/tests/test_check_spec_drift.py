@@ -69,6 +69,26 @@ class SpecDriftTest(unittest.TestCase):
         self.assertEqual(self.run_drift("--write").returncode, 0)
         self.assertEqual(self.ids(), ["R004", "R005"])  # R006 dropped; R007/R008 downstream scopes excluded
 
+    def test_rows_added_to_the_runs_version_after_it_started_are_pending(self):
+        (self.job / "00_INTAKE.md").write_text("Suite version: 0.6\nIntake date: 2026-10-08\n")
+        r = self.run_drift("--write")
+        self.assertEqual(self.ids(), ["R005"])        # dated after the start; R006 dropped
+        self.assertIn("suite version 0.6, started 2026-10-08", r.stdout)
+        (self.job / "00_INTAKE.md").write_text("Suite version: 0.6\nRun started: 2026-10-10\n")
+        self.run_drift("--write")
+        self.assertEqual(self.ids(), [])              # the run had every 0.6 row
+        (self.job / "00_INTAKE.md").write_text("Suite version: 0.5\nIntake date: 2026-10-08\n")
+        self.run_drift("--write")
+        self.assertEqual(self.ids(), ["R005"])        # a later version, whatever its date
+
+    def test_version_without_a_date_notes_the_assumption(self):
+        (self.job / "00_INTAKE.md").write_text("Suite version: 0.6\n")
+        r = self.run_drift("--write")
+        self.assertEqual(self.ids(), [])
+        self.assertIn("NOTE: 00_INTAKE.md records no intake date", r.stdout)
+        self.run_drift("--write", "--run-date", "2026-10-01")
+        self.assertEqual(self.ids(), ["R005"])
+
     def test_by_date(self):
         self.run_drift("--write", "--run-date", "2026-09-20")
         self.assertEqual(self.ids(), ["R002", "R004", "R005"])

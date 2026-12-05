@@ -16,8 +16,8 @@ Adapted from the upstream chain-map protocol.
 
 ## Who writes it, and from what
 
-For a long product a bounded agent writes the map in its own context before the
-ledger is drafted; for a short product the statements agent writes it first. It is
+For a long product a bounded agent *(analysis)* writes the map in its own context before
+the ledger is drafted; for a short product the statements agent writes it first. It is
 written at every depth. Read in one turn, never from memory:
 
 - the product's summary, objectives, methods and conclusions, quoted from the rendered

@@ -3,12 +3,17 @@
 
 Adapted unchanged in logic from the upstream research_skills audit-review script.
 
-Reads the run's suite version from `Suite version: <x>` in <job>/00_INTAKE.md
-(or --run-date for a run that never recorded one) and the review skill's
-spec-changes.csv. Every `added`, `changed` or `layout` row newer than the run
-and still in force (blank `removed`) is pending. A run older than the `baseline` row predates the requirement
-history: it gets one full re-walk item per stage and per diagnostic module
-instead.
+Reads the run's suite version from `Suite version: <x>` and its start date from
+`Intake date: <YYYY-MM-DD>` (or `Run started:`) in <job>/00_INTAKE.md (or --run-date
+for a run that recorded no date), and the review skill's spec-changes.csv. Every
+`added`, `changed` or `layout` row still in force (blank `removed`) that the run was
+never given is pending: a row at a later version, or a row at the run's own version
+dated on or after the day the run started. A version stays the same while it is
+being worked on, so the date is what separates the rows a run had from those added
+to the same version afterwards. A run that records a version and no date is taken to
+have had every row of its own version. A run older than the `baseline` row predates
+the requirement history: it gets one full re-walk item per stage and per diagnostic
+module instead.
 
   --write   create or refresh <job>/spec-drift.csv (existing dispositions kept)
   (default) check it: every pending item present, each disposition either
@@ -44,6 +49,15 @@ def run_version(root):
     return m.group(1) if m else None
 
 
+def run_started(root):
+    intake = root / "00_INTAKE.md"
+    if not intake.exists():
+        return None
+    m = re.search(r"(?:Intake date|Run started)\**:\**\s*(\d{4}-\d{2}-\d{2})",
+                  intake.read_text(encoding="utf-8", errors="replace"), re.I)
+    return dt.date.fromisoformat(m.group(1)) if m else None
+
+
 def load_changes(path):
     with path.open(newline="", encoding="utf-8") as f:
         return list(csv.DictReader(f))
@@ -63,7 +77,11 @@ def pending_items(changes, review_dir, version, run_date):
                  "requirement": f"Run predates the requirement history ({b['date']}): "
                                 f"walk the current {s} instructions in full against the run."}
                 for s in scopes]
-    if version is not None:
+    if version is not None and run_date is not None:
+        keep = lambda r: (vtuple(r["version"]) > vtuple(version)
+                          or (vtuple(r["version"]) == vtuple(version)
+                              and dt.date.fromisoformat(r["date"]) >= run_date))
+    elif version is not None:
         keep = lambda r: vtuple(r["version"]) > vtuple(version)
     else:
         keep = lambda r: dt.date.fromisoformat(r["date"]) >= run_date
@@ -99,20 +117,25 @@ def main():
     ap.add_argument("--review-skill",
                     default=str(Path(__file__).resolve().parents[2] / "stats-review"),
                     help="path to the stats-review skill (holds spec-changes.csv)")
-    ap.add_argument("--run-date", help="YYYY-MM-DD the run's stages were executed "
-                    "(only when 00_INTAKE.md records no suite version)")
+    ap.add_argument("--run-date", help="YYYY-MM-DD the run started (only when "
+                    "00_INTAKE.md records no intake date)")
     ap.add_argument("--write", action="store_true", help="create/refresh spec-drift.csv")
     a = ap.parse_args()
     root, review_dir = Path(a.root), Path(a.review_skill)
     changes = load_changes(review_dir / "spec-changes.csv")
 
     version = run_version(root)
-    run_date = dt.date.fromisoformat(a.run_date) if a.run_date else None
+    run_date = run_started(root) or (dt.date.fromisoformat(a.run_date) if a.run_date else None)
     if version is None and run_date is None:
         print("FAIL: 00_INTAKE.md records no 'Suite version:'; pass --run-date "
               "(the date the run's stages were executed, from its logs or CHANGELOG)")
         return 1
-    basis = f"suite version {version}" if version else f"run date {run_date}"
+    basis = ", started ".join(x for x in (f"suite version {version}" if version else "",
+                                          str(run_date) if run_date else "") if x)
+    if version and run_date is None:
+        print(f"NOTE: 00_INTAKE.md records no intake date; every {version} row is taken as "
+              f"given to the run (pass --run-date if rows were added to {version} after it "
+              "started).")
     items = pending_items(changes, review_dir, version, run_date)
 
     out = root / "spec-drift.csv"

@@ -9,6 +9,7 @@ import textwrap
 
 SCRIPTS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, SCRIPTS)
+import build_challenge_packet  # noqa: E402
 
 ASSIGNMENT = """\
 # Assignment
@@ -208,7 +209,8 @@ def make_job(root, ptype="sse", mode="none", npf="dat/calc.rds (saved simulation
            "where: text\nevidence: work/logs/ss.log\n\nBody.\n\nfix: cite it.\n\n"
            "## Leads for later stages\n\nNone.\n\n## Scope assumptions\n\nNone.\n\n"
            "## Coverage\n\nAll.\n")
-    write(f"{j}/00_INTAKE.md", "# Intake\n\nSuite version: 0.1.0\nData mode: none\nDepth: standard\n\n"
+    write(f"{j}/00_INTAKE.md", "# Intake\n\nSuite version: 0.1.0\nIntake date: 2026-01-10\n"
+          "Data mode: none\nDepth: standard\n\n"
           "Q1. Is the sample size driven mainly by the treatment effect?\n"
           "Q2. Should non-proportional hazards be discussed?\n")
     write(f"{j}/AGENTS.md", "# Review job\n")
@@ -276,6 +278,7 @@ def make_job(root, ptype="sse", mode="none", npf="dat/calc.rds (saved simulation
           "Q2,Should non-proportional hazards be discussed?,No,ST01,answered,log\n")
     write(f"{ast}/driver-matrix.csv", "driver_id,statement\nDR1,ST01\n")
     write(f"{ast}/chain-map.md", CHAIN_MAP)
+    write(f"{j}/work/challenge/evidence-under-test.md", build_challenge_packet.build(j, [])[0])
     write(f"{j}/SYNTHESIS.md", SYNTHESIS)
     return j
 

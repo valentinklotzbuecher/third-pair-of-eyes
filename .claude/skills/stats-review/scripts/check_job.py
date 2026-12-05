@@ -11,7 +11,7 @@ review's own artifacts and 00_ASSIGNMENT.md, never a data file.
 intake (also run by every later stage)
   I1  00_INTAKE.md exists, records `Suite version:`, the data mode and the depth, and
       numbers the assignment questions Q1, Q2, …; AGENTS.md and PROGRESS.md exist.
-      They are written before any stage work.
+      They are written before any stage work. No `Intake date:` WARNs.
   I2  In data mode shared, a job with a .gitignore keeps work/logs, work/results,
       work/challenge and work/pkg out of commits (the job's shared-mode block).
 stage reports (every stage report and module report; each within its length
@@ -76,6 +76,9 @@ statements
       primary ledger row on no joint WARNs.
 challenge (depth standard and full only)
   X1  review/challenge-REPORT*.md exists with sections (a) to (g).
+  X2  work/challenge/evidence-under-test*.md, built by build_challenge_packet.py,
+      exists and carries every statement-ledger row. A ledger that changed after
+      the packet was built WARNs.
 verdict
   V2  SYNTHESIS.md within its length limit (see Proportion in ../SKILL.md).
   V1  SYNTHESIS.md: title, header line `Verification: <word> · <e> error (<n> not
@@ -90,6 +93,7 @@ Exit 0 on PASS, 1 on FAIL. WARN lines do not change the exit code.
 """
 import argparse
 import glob
+import hashlib
 import os
 import re
 import sys
@@ -248,6 +252,9 @@ def check_intake(g, assign):
         text = open(g.path(rel), encoding="utf-8").read()
         if not re.search(r"(?im)^\W*Suite version\W*:?\W*\d+\.\d+", text):
             g.fail("I1", "00_INTAKE.md does not record `Suite version:`.")
+        if not re.search(r"(?im)^\W*(?:Intake date|Run started)\W*:?\W*\d{4}-\d{2}-\d{2}", text):
+            g.warn("I1", "00_INTAKE.md records no `Intake date: <yyyy-mm-dd>`; a later audit "
+                         "cannot tell which requirements of this version the run was given.")
         for key in ("data mode", "depth"):
             if key not in text.lower():
                 g.fail("I1", f"00_INTAKE.md does not record the {key}.")
@@ -649,6 +656,22 @@ def check_challenge(g, assign):
             if part not in text:
                 g.fail("X1", f"{os.path.relpath(p, g.root)} lacks part {part}.")
         g.length("X1", os.path.relpath(p, g.root), raw, "challenge report")
+    packets = sorted(glob.glob(g.path("work/challenge/evidence-under-test*.md")))
+    if not packets:
+        g.fail("X2", "work/challenge/evidence-under-test.md is missing: build_challenge_packet.py "
+                     "writes it before the challenge agent starts.")
+        return
+    packet = "\n".join(open(p, encoding="utf-8").read() for p in packets)
+    ledger = g.path(f"{AST}/statement-ledger.csv")
+    _, rows = jf.load_csv(ledger)
+    absent = [rid for rid in ((r.get("row_id") or "").strip() for r in rows)
+              if rid and not re.search(rf"(?m)^{re.escape(rid)},", packet)]
+    if absent:
+        g.fail("X2", f"ledger rows in no challenge packet: {', '.join(absent)}.")
+    if rows and f"sha256:{hashlib.sha256(open(ledger, 'rb').read()).hexdigest()[:12]}" \
+            not in packet:
+        g.warn("X2", "the statement ledger changed after the challenge packet was built; what "
+                     "changed since was not challenged.")
 
 
 def check_verdict(g, assign):
