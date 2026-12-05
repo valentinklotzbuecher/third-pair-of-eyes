@@ -1,7 +1,7 @@
 # references/methods/
 
 General-purpose method cribs, copied unchanged from the upstream `research_skills`
-suite (`review/references/methods/`, v0.9.1). They are distilled, page-referenced
+suite (`review/references/methods/`, v0.9.8). They are distilled, page-referenced
 summaries written and source-audited upstream; their examples come from economics, but
 the methods apply to clinical studies. The clinical sources are in
 `../clinical-guidelines.md`.
@@ -14,6 +14,7 @@ the methods apply to clinical studies. The clinical sources are in
 | `gelman_loken_2013_forking_paths.md` | data-contingent analysis choices |
 | `simmons_nelson_simonsohn_2011_false_positive.md` | undisclosed analytic flexibility |
 | `eggers_tunon_dafoe_2024_placebo_tests.md` | equivalence testing; why non-rejection is not balance |
+| `fitzgerald_2026_equivalence_testing.md` | statements of no difference as equivalence claims: the margin, the 90% interval, why power or a minimum detectable effect never decides |
 | `cinelli_forney_pearl_2024_bad_controls.md` | good and bad controls (mediators, colliders, M-bias) |
 | `cinelli_hazlett_2020_sensitivity.md` | sensitivity to unmeasured confounding |
 | `young_2019_channelling_fisher.md` | randomisation inference against conventional inference |

@@ -11,8 +11,8 @@ description: >-
   what the product establishes. Use when asked to review, check or consistency-review
   a statistical product, an SSE, a SAP or a statistical report.
 metadata:
-  version: "0.4.1"
-  based-on: "research_skills `review` 0.9.1 (isitcredible/research_skills@766f28f)"
+  version: "0.5.0"
+  based-on: "research_skills `review` 0.9.8 (isitcredible/research_skills@5358c52)"
 ---
 
 # Statistical review

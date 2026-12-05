@@ -10,8 +10,8 @@ description: >-
   an answer or the bottom line rests on goes back to the verdict stage. Declares the
   evidence handoff for the consistency review.
 metadata:
-  version: "0.4.1"
-  based-on: "research_skills `audit-review` 0.9.1 (isitcredible/research_skills@766f28f)"
+  version: "0.5.0"
+  based-on: "research_skills `audit-review` 0.9.8 (isitcredible/research_skills@5358c52)"
 ---
 
 # Audit a review
@@ -155,7 +155,9 @@ Write `HANDOFF.md` at the job root once corrections have landed:
 - `status:` `COMPLETE` (only when `## conflicts` reads `none` and no statement row is
   `INTERIM`) / `INTERIM` / `BLOCKED`, a reason after `#`;
 - `audit:` the date of this audit's `CHANGELOG.md` entry;
-- `## inputs`: every artifact the findings rest on, one bare path per bullet;
+- `## inputs`: every artifact the findings rest on, one bare path per bullet; a
+  directory (`work/logs/`) stands for every file beneath it, each hashed, so a file
+  added later is not an input;
 - `## primaries`: the rendered product and its source, the governing documents, and
   `review/extracts/`;
 - `## excluded`: `path | disposition | evidence`, disposition one of `superseded`,
