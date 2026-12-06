@@ -85,9 +85,9 @@ def main(argv=None):
     disp = read_dispositions(os.path.join(root, "ISSUES.coverage.md"))
     fails, warns = [], []
     size = iss.size_class(root)
-    limit, n = iss.FORM_WORDS[size], iss.form_words(led)
-    if n > limit * iss.TOLERANCE:
-        fails.append(f"the general comments, issues and answers run to {n} words; the form "
+    limit, form_n = iss.FORM_WORDS[size], iss.form_words(led)
+    if form_n > limit * iss.TOLERANCE:
+        fails.append(f"the general comments, issues and answers run to {form_n} words; the form "
                      f"for a {size} product is at most about {limit} (fails above "
                      f"{int(limit * iss.TOLERANCE)}). Shorten the issue bodies to the problem, "
                      "its evidence and the fix; detail stays in SYNTHESIS.md")
@@ -189,7 +189,7 @@ def main(argv=None):
         print(f"FAIL {f}")
     print(f"{'FAIL' if fails else 'PASS'}: {len(obligations)} declared findings, "
           f"{len(led['issues'])} issues, {len(syn['questions'])} questions; "
-          f"form {n} words of about {limit}; ledger sha256:{led['sha256'][:12]}")
+          f"form {form_n} words of about {limit}; ledger sha256:{led['sha256'][:12]}")
     return 1 if fails else 0
 
 

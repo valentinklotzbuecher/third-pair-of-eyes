@@ -22,7 +22,10 @@ Hard fails (exit 1):
     CHANGELOG.md, HANDOFF.md, analysis/**, and the review-generated work/**) is
     excluded from the
     quote corpus — a quote found only in the review quoting itself is
-    unsupported. Numbers still resolve against the whole corpus.
+    unsupported. Numbers still resolve against the whole corpus, listed
+    with primary sources first; a number found only in the review's own
+    prose is named. What the render writes from the ledger (the form,
+    DISPOSITIONS.md, REVIEWER.md) is no part of the corpus.
   - an elided quote (… / ... / [...]) with no disposition: every such
     quote is listed under == ELIDED ==, and FAILs until ISSUES.facts.md
     carries a line containing the quote's first 30 characters — the
@@ -85,6 +88,8 @@ SKIP_DIRS = {"_versions", "bin", "tmp", "_skill", "_bulk"}
 # the digest's own saved gate outputs echo every ledger line and number —
 # never evidence for either corpus (the rest of work/ — logs — is)
 OWN_OUTPUT_DIRS = {"work/digest", "work/annotated"}
+# Files the render writes from the ledger: they repeat its titles and support nothing.
+RENDER_OUTPUTS = {"DISPOSITIONS.md", "REVIEWER.md"}
 NUM_RE = re.compile(r"(?<![\w.)])(-?\d[\d,]*\.?\d*)(%|pp|x|×)?")
 REF_WORDS = re.compile(
     r"(Table|Tables|Figure|Fig\.?|Equation|Eq\.?|Section|§|Appendix|"
@@ -190,7 +195,7 @@ def corpus_lines(review_dir, ledger_path):
             p = os.path.join(root, name)
             if (os.path.abspath(p) == os.path.abspath(ledger_path)
                     or name == "DIGEST.html" or name.startswith("CONSISTENCY_REVIEW")
-                    or name.startswith(".")):
+                    or name in RENDER_OUTPUTS or name.startswith(".")):
                 continue
             if os.path.splitext(name)[1].lower() not in CORPUS_EXT:
                 continue

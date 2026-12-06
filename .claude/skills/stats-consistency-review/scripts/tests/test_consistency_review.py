@@ -562,6 +562,14 @@ def test_form_length_counts_the_reviews_own_text_only(tmp_path, capsys):
               for i in iss.read_issues(f"{j}/ISSUES.md")["issues"]) \
         + words("Yes: the effect moves N most. The documents do not say how deaths are handled.")
 
+    # the coverage gate prints that count on its last line
+    write(f"{j}/ISSUES.md", ISSUES)
+    capsys.readouterr()
+    assert check_issue_coverage.main([f"{j}/ISSUES.md"]) == 0
+    last = capsys.readouterr().out.strip().splitlines()[-1]
+    assert base > len(iss.read_issues(f"{j}/ISSUES.md")["issues"])
+    assert f"form {base} words of about 1000" in last, last
+
 
 def test_fact_gate_lists_sources_before_the_reviews_own_text(tmp_path):
     # the judgment pass reads each number against its source; the review's own files
@@ -571,6 +579,9 @@ def test_fact_gate_lists_sources_before_the_reviews_own_text(tmp_path):
     write(f"{j}/review/extracts/01_product_example.txt", "a rate of 0.40 in Table 3\n")
     write(f"{j}/work/logs/ss.log", "rate 0.40\ncaption 0.58 text 0.57\n")
     write(f"{j}/PROGRESS.md", "0.40 0.58 0.57 84 1.10 92.4 0.90 93.3\n")
+    # what the render writes from the ledger repeats its titles and is no place to find one
+    write(f"{j}/DISPOSITIONS.md", "# Dispositions: x\n- Major 1: undecided (a rate of 92.4)\n")
+    write(f"{j}/REVIEWER.md", "Start here. 92.4\n")
     p = subprocess.run([sys.executable, os.path.join(os.path.dirname(HERE), "check_facts.py"),
                         f"{j}/ISSUES.md", "--no-manifest"], stdout=subprocess.PIPE,
                        stderr=subprocess.STDOUT, universal_newlines=True)
@@ -585,6 +596,7 @@ def test_fact_gate_lists_sources_before_the_reviews_own_text(tmp_path):
     assert first["92.4"] == "PROGRESS.md"
     assert "92.4 ~ found only in the review's own text" in p.stdout
     assert "0.40 ~ found only in the review's own text" not in p.stdout
+    assert "DISPOSITIONS.md" not in p.stdout and "REVIEWER.md" not in p.stdout
 
 
 def test_register_gate_passes_once_the_manual_pass_is_recorded(tmp_path):
