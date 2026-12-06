@@ -97,8 +97,8 @@ def main(argv=None):
     if g_words > g_limit * iss.TOLERANCE:
         fails.append(f"the general comments run to {g_words} words; for a {size} product they "
                      f"are at most about {g_limit} (fails above {int(g_limit * iss.TOLERANCE)}): "
-                     "the bottom line first, then what a check contradicts and what reaches "
-                     "beyond its support, a sentence each; the rest stays in the issues")
+                     "the bottom line, the errors that change the main result, what it rests "
+                     "on without support, the rest as two counts; detail stays in the issues")
     if g_numbers > iss.GENERAL_NUMBERS:
         warns.append(f"the general comments hold {g_numbers} numbers: keep those the reader "
                      "needs to act; the others stay in the issues")

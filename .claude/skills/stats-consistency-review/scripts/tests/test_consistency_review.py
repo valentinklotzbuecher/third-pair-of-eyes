@@ -662,6 +662,26 @@ def test_register_gate_passes_once_the_manual_pass_is_recorded(tmp_path):
     assert code == 1 and "LEDGER TELLS" in out, out      # a tell still fails the gate
 
 
+def test_failures_only_rule_names_its_word_and_reads_a_count_as_a_count(tmp_path):
+    # a count of simulation replicates claims no replication, a comma inside a number
+    # splits no clause, and a flag names the word that matched
+    import check_style
+    j = make(tmp_path)
+
+    def flags(text):
+        write(f"{j}/ISSUES.md", ISSUES.replace("The rate of 0.40 is stated without a source.",
+                                               text))
+        return check_style.verif_flags(f"{j}/ISSUES.md")
+
+    assert flags("The power is 71% in 2,000 replicates of the simulation.") == []
+    assert flags("Each of the simulation replicates draws 84 per group.") == []
+    out = flags("The code replicates the printed rate of 0.40.")
+    assert len(out) == 1 and out[0][1].startswith("'replicates' in: The code"), out
+    out = flags("In 2,000 simulated trials the printed power reproduces exactly.")
+    assert len(out) == 1 and out[0][1].startswith("'reproduces' in: In 2,000 simulated"), out
+    assert flags("The printed power could not be reproduced from the code.") == []
+
+
 def test_check_dispositions(tmp_path, capsys):
     j = make(tmp_path)
     render_review.main([f"{j}/ISSUES.md"])

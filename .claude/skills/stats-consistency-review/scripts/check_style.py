@@ -63,8 +63,15 @@ VERIF_LEX = re.compile(
 
 # Clause boundaries for the polarity check — a negation in a different
 # clause does not clear the lexeme ('is verified internally BUT not
-# against source records' flags on its first clause).
-CLAUSE_SPLIT = re.compile(r"[,;:—–()]|\bbut\b|\bhowever\b", re.I)
+# against source records' flags on its first clause). A comma inside a
+# number (2,000) is no boundary.
+CLAUSE_SPLIT = re.compile(r"(?<!\d),|,(?!\d)|[;:—–()]|\bbut\b|\bhowever\b", re.I)
+
+# Adaptation: 'replicates' after a count, an article or a quantifier is the
+# noun (the replicates of a simulation), no claim that something replicated.
+NOUN_REPLICATES = re.compile(
+    r"\b(?:\d[\d,.]*|the|these|those|of|per|each|more|fewer|many|simulation|"
+    r"simulated|bootstrap|Monte Carlo)\s+replicates\b", re.I)
 
 NEG = re.compile(
     r"\b(?:not|n't|never|cannot|can't|couldn'?t|could not|"
@@ -91,8 +98,9 @@ INTERNAL_SEC = re.compile(
 def verif_flags(path):
     """(lineno, clause, normed line) verification-success candidates on
     rendered lines — frontmatter, internal fields, and fenced code never
-    flag. One flag per line; the clause excerpt shows which segment hit,
-    the normed line lets a recorded keep bind to the whole line.
+    flag. One flag per line; the clause excerpt names the word that hit
+    and shows its segment, the normed line lets a recorded keep bind to
+    the whole line.
 
     Adaptation: the failures-only rule binds the `## Issues` section
     only. General comments and the answers to the assignment questions may
@@ -116,10 +124,11 @@ def verif_flags(path):
         if fence or i in internal or not stripped:
             continue
         for clause in CLAUSE_SPLIT.split(ln):
-            if not VERIF_LEX.search(clause):
+            hit = VERIF_LEX.search(NOUN_REPLICATES.sub(" ", clause))
+            if not hit:
                 continue
             if UNIV_NEG.search(clause) or not NEG.search(clause):
-                flags.append((i, norm_excerpt(clause),
+                flags.append((i, f"'{hit.group(0)}' in: {norm_excerpt(clause)}",
                               norm_line(ln)))
                 break
     return flags

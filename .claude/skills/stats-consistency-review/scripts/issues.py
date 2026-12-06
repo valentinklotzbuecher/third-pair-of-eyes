@@ -240,9 +240,10 @@ def read_synthesis(path):
 SHORT_PAGES = 10
 TOLERANCE = 1.25
 FORM_WORDS = {"short": 1000, "long": 3000}
-# The general comments open the form: the bottom line, then what a check contradicts and
-# what reaches beyond its support. GENERAL_WORDS limits them (the gate fails above
-# TOLERANCE times it); above GENERAL_NUMBERS numbers the gate warns.
+# The general comments open the form: the bottom line, the errors that change the main
+# result, what it rests on without support, the rest as two counts. GENERAL_WORDS limits
+# them (the gate fails above TOLERANCE times it); above GENERAL_NUMBERS numbers the gate
+# warns.
 GENERAL_WORDS = {"short": 100, "long": 150}
 GENERAL_NUMBERS = 10
 NUMBER = re.compile(r"(?<![\w.])\d[\d,]*\.?\d*")

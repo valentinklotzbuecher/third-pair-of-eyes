@@ -77,22 +77,36 @@ skill's directory.
      `none` only for a pure question; a finding whose `where:` is `unresolved` gives
      `text and code`, since either may have to change). **clarification: yes** when a
      mapped finding's `where:` is `unresolved` or the fix needs the author's decision.
-   - **General comments**: two to four sentences, at most about 100 words for a short
-     product and 150 for a long one (the coverage gate fails above 1.25 times that).
-     The first sentence is the bottom line: whether the product's main result stands,
-     with its number and, where it does not stand, the number the review's own
-     calculation puts in its place. It answers the assignment's first question where
-     that asks for this judgement, is led by the same finding as the synthesis and is
-     no softer than it; where the main result stands, it says how that was confirmed
-     ("the sample size of 270 is reproduced by an independent calculation"). Then, a
-     sentence each and only where there is something of the kind: what a check
-     contradicts (a number that does not recompute, text and code that disagree;
-     ground `error` in the synthesis), each defect named in a few words, and what
-     reaches beyond its support (a planning value without a source, a conclusion
-     wider than its analysis; ground `reach`). The author corrects the first and
-     sources, qualifies or argues the second: never one tally of both. A number
-     stands here only where the reader needs it to act (the gate warns above ten);
-     the others stay in the issues.
+   - **General comments**: at most four sentences, about 100 words for a short product
+     and 150 for a long one (the coverage gate fails above 1.25 times that), in this
+     order, each only where there is something of its kind:
+     1. **The bottom line**: whether the product's main result stands, with its
+        number. Where it does not stand, the number the review's recomputation puts in
+        its place and the one condition that number turns on most, said of the product
+        and never of the review ("the stated design needs 310, not the planned 270, at
+        the standard deviation the code uses"); where it stands, how that was confirmed
+        ("the sample size of 270 is reproduced by an independent calculation"); where
+        it cannot be judged, what is missing. The sentence answers the assignment's
+        first question where that asks for this judgement and is no softer than the
+        synthesis's bottom line.
+     2. **What a check contradicts in it**: the errors (a number that does not
+        recompute, text and code that disagree; ground `error` in the synthesis) that
+        change the main result's number, the largest first, each named in a few words,
+        and whether one alone changes it. A disagreement whose side is open is named
+        as the disagreement ("the text states a two-sided test, the code runs a
+        one-sided one").
+     3. **What it rests on without support**: the unsupported value or assumption the
+        main result moves with most (ground `reach`), and whether the judgement of the
+        first sentence survives it ("the planned 270 are enough only below a standard
+        deviation of 12, against the 15 assumed").
+     4. **The rest**: the further findings as two counts, errors and reaches (by
+        finding; an issue may carry several), never one tally and none of them named
+        (the author corrects the first and sources, qualifies or argues the second);
+        then, in a clause with the product as its subject, what was confirmed about
+        the main result ("the code returns the printed sample size").
+
+     A number stands here only where the reader needs it to act (the gate warns above
+     ten); the others stay in the issues.
    - **Answers**: one block per assignment question, from the synthesis's answers,
      in the reviewer's voice, direct ("Yes, …", "No, …", "It depends on …, which the
      product does not state"). Keep each answer's `status:` line.
@@ -109,11 +123,13 @@ skill's directory.
    The judgment pass then confirms per hit that each number is the same quantity (N
    evaluable against N randomised, % against percentage points, months against days),
    and records `gate: <context> — <date> — sha256:<first 12 of ISSUES.md>` in
-   `ISSUES.facts.md` (`<context>` as in the verify pass: who made the pass). The sweep
-   lists each number's hits with primary sources first, then the review's logs and
-   ledgers, then the review's own text, and says where a number stands only in that
-   text: the pass then names the source or log line that carries it. Re-run until it
-   exits 0.
+   `ISSUES.facts.md` (`<context>` as in the verify pass: who made the pass,
+   `in-context` for the agent that compiled the ledger). The sweep lists each number's
+   hits with primary sources first, then the review's logs and ledgers, then the
+   review's own text, and says where a number stands only in that text: the pass then
+   names the source or log line that carries it. A line of an extract is numbered as
+   the sweep and `grep -n` number it: the form feed at a page break ends no line.
+   Re-run until it exits 0.
 3. **Coverage gate.** Write `ISSUES.coverage.md`: one line per declared finding of the
    synthesis, its ID in backticks: `` `F3` → issue 2 ("title words") ``,
    `` `G1` → issues 1, 3 ``, `` `ST04` → issue 2 ``, `` `F7` → not checked ``,
@@ -121,7 +137,8 @@ skill's directory.
    are every statement row that does not hold, every cross-cutting finding and every
    finding; a primary or supporting row that does not hold always maps to an issue.
    Run `python3 scripts/check_issue_coverage.py ISSUES.md` until it passes; it also
-   computes each issue's default severity and lists departures. Record the `gate:` line.
+   computes each issue's default severity and lists departures. Record the `gate:`
+   line in `ISSUES.coverage.md`, in the fact gate's form.
 4. **Register gate.** `python3 scripts/check_style.py ISSUES.md` runs the nested
    `ai-sweep` engine (machine register, exposed working) and the failures-only rule for
    the issue list: an issue reports what is wrong, never what checked out. Without a
@@ -151,8 +168,9 @@ skill's directory.
    may both be ticked), that every issue has a location and a fix, that each fix says
    what the `fix:` lines of its findings say, no narrower and no wider, that the
    first sentence of the general comments is the synthesis's bottom line, no softer,
-   that every question is answered as asked, and that no rendered sentence's subject
-   is the review's own activity.
+   that they name no finding the main result does not turn on, that every question is
+   answered as asked, and that no rendered sentence's subject is the review's own
+   activity.
    Paths appear in the evidence appendix and, as `file.qmd:line`, in locations, and
    nowhere else. Save the record as `work/digest/verify-pass.md`: per check, what was
    read and what was found, ending with `gate: <fresh-context | operator | in-context>
@@ -233,7 +251,7 @@ date: <yyyy-mm-dd>
 
 ## General comments
 
-<the bottom line first; two to four sentences>
+<the bottom line first; at most four sentences>
 
 ## Issues
 
