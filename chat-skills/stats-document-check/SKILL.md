@@ -133,14 +133,14 @@ Walk every summary, table, figure, caption and conclusion of the rendered produc
   `QUALIFIED`, `CONTRADICTED` or `UNRESOLVED`. A scan that finds none says so and names
   its search terms. A general statement backed by a check on a subset of scenarios is a
   lead for the code review.
-- **Statements of no difference** join the same scan and table. A sentence saying that
-  a difference, an effect, a risk or an interaction is absent, negligible or
-  acceptable ("no difference", "comparable", "equally effective", "non-inferior",
-  "well tolerated", "no safety signal", "consistent across subgroups"), or reporting
-  "no significant difference" in the summary, abstract or conclusion with no size
-  beside it, is a claim about an interval and a margin, read by the rule for it in
-  `references/statement-grading-cases.md` as far as the print allows. The row cites
-  the printed estimate and its interval (`ci_from_p()` where only an estimate and its
+- **Statements of no difference** join the same scan and table. A sentence saying that a
+  difference, an effect, a risk or an interaction is absent, negligible or acceptable
+  ("no difference", "comparable", "similar", "equally effective", "non-inferior", "well
+  tolerated", "no safety signal", "consistent across subgroups"), or reporting "no
+  significant difference" in the summary, abstract or conclusion with no size beside it,
+  is a claim about an interval and a margin, read by the rule for it in
+  `references/statement-grading-cases.md` as far as the print allows. The row cites the
+  printed estimate and its interval (`ci_from_p()` where only an estimate and its
   p-value are printed) and the margin a governing document or the product states, or
   says that none is stated; in a plan, the margin, its justification and the planned
   analysis against it. `SUPPORTED` only where the interval lies inside the margin;
@@ -148,8 +148,8 @@ Walk every summary, table, figure, caption and conclusion of the rendered produc
   no margin, the row giving the largest difference the interval still allows;
   `UNRESOLVED` where the print gives no interval and none can be derived. Power never
   decides. Where that largest difference reaches one the product itself treats as
-  relevant (the effect its sample size was planned for, a difference it calls
-  clinically relevant), it is a finding.
+  relevant (the effect its sample size was planned for, a difference it calls clinically
+  relevant), it is a finding.
 - **Figures.** Axis labels, units and captions name the plotted quantity; a reference
   line or annotated value matches the text. A plotted value is read with a script where
   the PDF allows it, otherwise by eye, with the precision of the reading as the band.

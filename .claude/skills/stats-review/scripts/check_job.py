@@ -55,7 +55,7 @@ code-and-data
       NONREPRODUCED needs a printed value.
   C6  module-walk.md exists; every module it marks fired has a report under
       analysis/code-and-data/ that is not a NOT_APPLICABLE stub; every module marked
-      not applicable has its stub. At depth `quick`, `NOT_RUN — depth quick` rows are
+      not applicable has its stub. At depth `quick`, `not run — depth quick` rows are
       accepted.
   C7  sample-size-diagnostics fired → assumption-ledger.csv with rows, `warrant` in
       {SOURCED, DERIVED, CONTESTED, TRANSPORTED, UNANCHORED, CONVENIENCE},

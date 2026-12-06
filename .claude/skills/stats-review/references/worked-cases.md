@@ -105,12 +105,13 @@ stress test and shows nothing against the statement.
 *Case B: a report estimates a difference of 4.5 points (95% interval 1.1 to 7.9). The
 review re-fits the model in the per-protocol set, 74% of the participants: 3.8 points
 (−0.1 to 7.8). First draft: "the effect does not survive the per-protocol analysis".*
-The estimate keeps about 85% of its size and the interval is wider by about a sixth,
-as the smaller set alone would make it; it includes the primary estimate. The two
-analyses are not distinguishable, and the finding says that, with both estimates and
-intervals. Had the same restriction been run on the four secondary endpoints as well,
-the finding would give the count: in how many of the five the conclusion changed, and
-which did not move.
+The manifest carries the re-fit as a `single_change`: an analysis set is one choice
+changed, not a subgroup, so no interaction test is owed. The estimate keeps about 85%
+of its size and the interval is wider by about a sixth, as the smaller set alone would
+make it; it includes the primary estimate. The two analyses are not distinguishable,
+and the finding says that, with both estimates and intervals. Had the same restriction
+been run on the four secondary endpoints as well, the finding would give the count: in
+how many of the five the conclusion changed, and which did not move.
 
 ## Links that each check out and do not connect
 

@@ -116,7 +116,9 @@ Walk every summary, table, figure, caption and conclusion of the rendered produc
   interval (Altman and Bland's method, `p_from_ci()`); an expected mean score or event
   rate from component values and weights. Every recomputation runs as a script under
   `work/scripts/` with a log; none is done in prose. Values plotted in figures are
-  read with a script (`../SKILL.md`, Running it: figures are print).
+  read with a script (`../SKILL.md`, Agents and cost: figures are print). A product
+  that prints no derivable number gets one row with `result` `NONE_FOUND`, saying what
+  was looked for (a header-only file cannot be told from a skipped check).
 - **Statements of sensitivity, robustness and adequacy.** Every sentence of the form
   "results are robust / similar / not sensitive to X", "the sample size is primarily
   driven by Y", "power remains above Z% under …", "a conservative approximation",
@@ -128,12 +130,12 @@ Walk every summary, table, figure, caption and conclusion of the rendered produc
   section; a scan that finds none writes one row `NONE_FOUND` naming them (a
   header-only file cannot be told from a skipped scan). A general statement backed by a check on a subset of scenarios is a
   lead for `code-and-data`.
-- **Statements of no difference** join the same scan and file. A sentence saying that
-  a difference, an effect, a risk or an interaction is absent, negligible or
-  acceptable ("no difference", "comparable", "equally effective", "non-inferior",
-  "well tolerated", "no safety signal", "consistent across subgroups"), or reporting
-  "no significant difference" in the summary, abstract or conclusion with no size
-  beside it, is a claim about an interval and a margin, read by the rule for it in
+- **Statements of no difference** join the same scan and file. A sentence saying that a
+  difference, an effect, a risk or an interaction is absent, negligible or acceptable
+  ("no difference", "comparable", "similar", "equally effective", "non-inferior", "well
+  tolerated", "no safety signal", "consistent across subgroups"), or reporting "no
+  significant difference" in the summary, abstract or conclusion with no size beside it,
+  is a claim about an interval and a margin, read by the rule for it in
   `../references/statement-grading-cases.md` as far as the print allows. The row cites
   the printed estimate and its interval (`ci_from_p()` where only an estimate and its
   p-value are printed) and the margin a governing document or the product states, or
@@ -143,9 +145,9 @@ Walk every summary, table, figure, caption and conclusion of the rendered produc
   no margin, the row giving the largest difference the interval still allows;
   `UNRESOLVED` where the print gives no interval and none can be derived. Power never
   decides. Where that largest difference reaches one the product itself treats as
-  relevant (the effect its sample size was planned for, a difference it calls
-  clinically relevant), it is a finding. Each row is a lead for `statements`, which
-  grades the statement.
+  relevant (the effect its sample size was planned for, a difference it calls clinically
+  relevant), it is a finding. Each row is a lead for `statements`, which grades the
+  statement.
 - Figures: axis labels, units and captions name the plotted quantity; a reference
   line or annotated value matches the text. A figure the text reads for more than it
   can show (a contrast between panels whose scales may differ, curves called "clearly

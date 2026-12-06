@@ -55,8 +55,8 @@ script or printed page wherever a row turns on it.
    did not rebuild stands. You may set aside a challenge ruling only after a worker
    re-runs that ruling's load-bearing script and you open the page it cites; say so
    where you do, with the log path.
-4. **A row that moves states why.** Every row whose `holds` differs from the statements
-   stage's names the evidence it turns on, with its path, in the row.
+4. **A row that moves states why.** Every row whose `holds` or `ground` differs from
+   the statements stage's names the evidence it turns on, with its path, in the row.
 5. **Limits are not findings.** A number that could not be checked because data were
    not shared, or a source the review could not obtain, is a limit on the review,
    listed under its own heading; it never appears as a fault of the product.
@@ -74,10 +74,12 @@ script or printed page wherever a row turns on it.
    precision, or whose interval still covers the product's estimate, is never said to
    make a result collapse, break, fail, disappear or vanish, nor to refute it.
 8. **A sweeping sentence is confirmed case by case.** "Every", "all", "none", "only",
-   "always", "never" and "in the same direction" are written of a set of checks,
-   scenarios, values or tables only where the table, ledger or log beside the sentence
-   confirms each case. Otherwise give the count and name the exceptions ("four of
-   the five planning values name a source; the dropout rate does not").
+   "always", "never", "uniformly", "consistently", "exclusively", "entirely", "without
+   exception", "in no case" and "the same way" or "the same direction" are written of
+   a set of checks, scenarios, values or tables only where the table, ledger or log
+   beside the sentence confirms each case. Otherwise give the count and name the
+   exceptions ("four of the five planning values name a source; the dropout rate does
+   not").
 9. **Proportion.** `SYNTHESIS.md` stays within its length (at most about 3,000 words
    for a short product, 8,000 for a long one; Proportion in `../SKILL.md`): ledger
    cells a phrase each, a sentence where a cell needs a reason; each finding in a few
@@ -163,8 +165,9 @@ Write these sections, in this order, under the title
 11. **`## Counts`**: the rows that do not hold by ground (`error`, `reach`) and by
     `not established` and `narrower`, naming the finding behind each group; the rows
     whose `holds` moved from the statements stage's, toward `holds` and toward `not
-    established`, each named; and the challenge rulings by direction, from the
-    challenge reports' counts. Moves in one direction only are explained in a sentence.
+    established`, each named, and with them each row whose `ground` alone moved; and
+    the challenge rulings by direction, from the challenge reports' counts. Moves in
+    one direction only are explained in a sentence.
 
 Numbers quoted from print are checked against the page. A statement whose only direct
 checks were unrun or invalid is never surviving: its Holds is `not established` and its

@@ -18,21 +18,24 @@ then test it.
 
 ## The chain map, first
 
-Before the first ledger row, map how the product's argument hangs together and
-whether its links connect: `analysis/statements/chain-map.md`, written by the rules in
-`../references/chain-map.md` (for a long product by a bounded agent in its own
-context). It lists the links from the question to the number or conclusion, checks
-each joint between adjacent links (the same endpoint, population, effect measure,
-test, estimand, error rates and counts on both sides) and states once where the chain
-connects end to end and where it does not.
+Before the first ledger row, map how the product's argument hangs together and whether
+its links connect: `analysis/statements/chain-map.md`, written by the rules in
+`../references/chain-map.md` (for a long product at depths `standard` and `full` by a
+bounded agent in its own context, before this stage's agent starts). It lists the links
+from the question to the number or conclusion, checks each joint between adjacent links
+(the same endpoint, population, effect measure, test, estimand, error rates and counts
+on both sides) and states once where the chain connects end to end and where it does
+not.
 
 - Every ledger row on a joint that diverges carries the divergence in its `holds`,
   `ground` and `not_established`; once the ledger exists, the map's `Statements` column
   names the rows on each joint.
 - A `tested` divergence can narrow or fail a row. A `descriptive` one narrows at most.
-  An `untested` joint leaves the rows on it `INTERIM` (a feasible check is unrun),
-  `unverifiable` (the product's materials make the check impossible) or
-  `unverified-here` (the review could not obtain what the check needs).
+  An `untested` joint leaves the rows on it that other evidence does not already fail
+  `INTERIM` (a feasible check is unrun), `unverifiable` (the product's materials make
+  the check impossible) or `unverified-here` (the review could not obtain what the
+  check needs); the statements gate warns for a `settled` row on such a joint unless
+  the row is `not established`.
 - A joint that diverges and that no earlier finding covers is a finding of this stage.
   A chain that connects end to end is said to connect, in the report.
 - A check the map needs and no stage ran is logged in the check manifest (family

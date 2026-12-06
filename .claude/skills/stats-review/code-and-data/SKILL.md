@@ -239,9 +239,11 @@ row_role | variant_class | stacked_from | perturbation_group | notes`.
 - `variant_class`, on every row that runs the product's calculation or analysis or a
   variant of it: `baseline` · `correction` · `single_change` · `stacked` · `subset` ·
   `external` (`../references/construction-validity.md`, sensitivity discipline); blank
-  on other checks. `stacked_from`: on a `stacked` row, the IDs of its single-change
-  parents, separated by semicolons. `perturbation_group`: one label on all rows that
-  run the same change across scenarios, outcomes, time points or tables.
+  on other checks. `stacked_from`: on a `stacked` row, the IDs of its parents,
+  separated by semicolons, each a row that makes one of the stack's changes alone
+  (`single_change`, `subset`, `external` or `correction`; never `baseline` or another
+  `stacked` row). `perturbation_group`: one label on all rows that run the same change
+  across scenarios, outcomes, time points or tables.
 
 **Results**, `analysis/code-and-data/results.csv` (schema `../assets/results.csv`):
 every check that produced a number, with the printed value beside it where one exists.
@@ -276,7 +278,7 @@ otherwise only as far as reconciling the run with the print needs.
    `analysis/code-and-data/<module>-REPORT.md`; a module ruled not applicable writes a
    stub whose marker line is `Status: NOT_APPLICABLE — <the failed condition>`. At
    depth `quick`, only the core modules of the product's profile fire, and the walk
-   records the others as `NOT_RUN — depth quick`.
+   records the others as `not run — depth quick`.
 
    | Feature of any result family or calculation | Module (`../modules/`) |
    |---|---|

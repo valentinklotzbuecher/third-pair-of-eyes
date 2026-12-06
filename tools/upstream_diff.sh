@@ -13,7 +13,7 @@ full="${2:-}"
 base="$(grep -oE '[0-9a-f]{40}' "$here/.claude/skills/UPSTREAM.md" | head -1)"
 if [ ! -d "$clone/.git" ]; then
   echo "No research_skills clone at $clone." >&2
-  echo "Clone one: git clone https://github.com/valentinklotzbuecher/research_skills_ $clone" >&2
+  echo "Clone upstream: git clone https://github.com/isitcredible/research_skills $clone" >&2
   exit 2
 fi
 git -C "$clone" fetch --quiet origin || echo "(fetch failed; using the local clone as is)" >&2

@@ -116,9 +116,11 @@ skill's directory.
    severity.
 5. **Render a preview.** `python3 scripts/render_review.py ISSUES.md --org` writes the
    form, marked as a preview, and lists on `RENDER` lines what would print wrongly: an
-   internal field left in a body, markup that does not render. Fix those in the
-   ledger; a changed ledger is a new revision, and the gates recorded on the old one
-   are run again.
+   internal field left in a body, markup that does not render, a title or a question
+   that the form's bold or italic type garbles, an asterisk between letters or digits
+   (`arm*visit`; set such a term in a code span, or write a literal asterisk as
+   `\*`). Fix those in the ledger; a changed ledger is a new revision, and the gates
+   recorded on the old one are run again.
 6. **Annotate** (when issues carry anchors): `python3 scripts/annotate_source.py
    ISSUES.md` writes `work/annotated/<file>.REVIEW.qmd`; the delivered source is never
    edited.
@@ -136,9 +138,9 @@ skill's directory.
 8. **Finalise.** `python3 scripts/render_review.py ISSUES.md --org --finalize` writes
    the final form. It refuses unless the ledger's status is `COMPLETE`, the fact and
    coverage gates and the verify pass were recorded on this exact ledger revision,
-   the coverage gate passes, nothing would print wrongly and (at depth `full`) the
-   handoff manifest's inputs are unchanged. The pass that verified may run it: it
-   changes nothing in the ledger.
+   the coverage gate passes, nothing would print wrongly, no item of `ERRATA.md` is
+   open and finding-bearing and (at depth `full`) the handoff manifest's inputs are
+   unchanged. The pass that verified may run it: it changes nothing in the ledger.
 9. **Hand off.** The render writes `REVIEWER.md` (where the reviewer starts),
    `DISPOSITIONS.md` once (one line per issue for the reviewer's decision; never
    overwritten), and ends the form with "Evidence behind each issue": per issue, links
@@ -245,6 +247,8 @@ product's own order. The renderer splits them into Major and Minor.
 `ERRATA.md` beside `ISSUES.md`, cumulative, items never deleted, each a `### E<n>.`
 block with `status: open | closed` and `finding-bearing: yes | no`. A mechanical slip
 in an upstream artifact that touches no finding is patched with a dated `CHANGELOG.md`
-line. Anything that could change a statement's `holds`, an answer, or the bottom line
-is `finding-bearing: yes`, routed to the verdict stage (through `stats-review-audit` at
-depth `full`), and blocks `--finalize` until closed.
+line. Anything that could change a statement's `holds` or `ground`, an answer, or the
+bottom line is `finding-bearing: yes`, routed to the verdict stage (through
+`stats-review-audit` at depth `full`), and blocks `--finalize` until closed. The
+renderer reads the two field lines: an item that is open and not marked
+`finding-bearing: no` blocks, and so does one whose `status:` it cannot read.

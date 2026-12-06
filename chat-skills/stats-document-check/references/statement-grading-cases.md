@@ -26,8 +26,8 @@ planning value it is sensitive to (the assumption ledger's `warrant` and
 
 - `holds`, ground `none`, only when the condition travels with the number wherever the
   product states it (summary and conclusion included), every value the number is
-  sensitive to is `SOURCED` or `DERIVED`, and the recomputation holds across the
-  supported range.
+  sensitive to has a range the sources support (`SOURCED`, `DERIVED`, or `CONTESTED`
+  with the range reported), and the recomputation holds across that range.
 - `narrower`, ground `reach`, when the recomputation holds at the stated values and in
   the centre of the supported range but fails at values the sources also support (a
   `CONTESTED` value's reported range; a `TRANSPORTED` value, whose range for this

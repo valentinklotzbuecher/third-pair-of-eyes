@@ -23,17 +23,19 @@ one.
 
 ## Inputs (filled in by the orchestrator)
 
-- **Evidence under test**: `work/challenge/evidence-under-test.md`, written by
+- **Evidence under test**: `work/challenge/evidence-under-test.md` (for one group of
+  a split run, `work/challenge/evidence-under-test-<group>.md`), written by
   `../scripts/build_challenge_packet.py` from the files on disk, never by the agent
   that dispatched you. It holds every statement-ledger row verbatim (holds, ground,
   kernel, status, evidence); every draft answer to an assignment question; the chain
   map's joints and joined-up assessment; every finding in the stage and module
   reports, by report and line, with what it bears on and its evidence paths; every
-  check the review ran, with its result; and the variants the review built
-  (recomputations under another value, variants of the product's code), each beside
-  the baseline of its family, a variant with several changes beside its single
-  changes, a change run across several scenarios with all its rows. It lists and
-  points: open the reports, ledgers and artifacts it names. Sort a row's evidence
+  check in the battery manifest with its result, and the review's other ledgers by
+  path, their rows counted by result; and the variants the review classed
+  (corrections, recomputations under another value, variants of the product's code),
+  each beside the baseline of its family, a variant with several changes beside its
+  single changes, a change run across several scenarios with all its rows. It lists
+  and points: open the reports, ledgers and artifacts it names. Sort a row's evidence
   yourself into what the review counted against the statement and what it counted for
   it. A packet that is missing, or that lacks a ledger row you were given, goes back
   to the coordinator before you start.
@@ -92,7 +94,9 @@ Test every element for each of these:
   collapse; a subset read without the test of the difference; a covariate the review
   added that is measured after randomisation. A correction of a verified defect is
   exempt: low precision does not restore what a correction removed. A variant
-  relabelled as a correction is tested here.
+  relabelled as a correction, or left without a class, is tested here: the packet
+  sets a correction beside its baseline like every other variant, and lists a row
+  without a class among the checks only.
 - **A significant estimate read as refuting a statement of negligible difference**:
   where the interval lies inside the margin, the statement holds as negligible, not
   zero, however small the p-value.
@@ -178,8 +182,8 @@ A fault the review missed, in either direction, goes in as ADD.
 If the harness will not let you write files, return the full report text as your final
 message; the coordinator saves it unchanged.
 
-- **Header**: the evidence under test (verbatim); the document identity check; what
-  your scripts read.
+- **Header**: the packet you were given, by its path and its `Ledger:` and `Counts:`
+  lines, never a copy of it; the document identity check; what your scripts read.
 - **(a) Ruling** for each statement row and each draft answer: STANDS, STANDS WITH
   CHANGES or WRONG, with a few sentences on what is wrong in each direction and what
   the surviving evidence supports; where a row does not hold, whether its ground

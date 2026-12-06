@@ -294,7 +294,7 @@ consistency checks of rule 5 still run on it.
 | Depth | Agents | What runs | Typical use |
 |---|---|---|---|
 | `quick` | two, then the form's verify pass | a **review agent** runs document, code-and-data (the profile's core modules worked through in the same agent) and statements, each with its report and gate; a fresh **verdict agent** writes `SYNTHESIS.md` and compiles the consistency review. No challenge stage, which the synthesis states in its status | a short product (an SSE, a protocol statistics section); a re-review of a revised product |
-| `standard` (default) | one per stage, then the form's compile and verify | all five stages and every module whose condition holds: worked through in the code-and-data agent for a short product, as their own agents one at a time for a long one | a first review |
+| `standard` (default) | one per stage, then the form's compile and verify | all five stages and every module whose condition holds: worked through in the code-and-data agent for a short product, as their own agents one at a time for a long one, where the chain map also has its own agent before the statements agent | a first review |
 | `full` | standard, then `stats-review-audit` | standard, and the audit before the consistency review | high-risk products: confirmatory reports, high product risk, strong influence on the protocol |
 
 ## Proportion
@@ -342,11 +342,14 @@ stage is its kind of task for routing (Agents and cost).
    `full`: a fresh agent on the verdict model, never the context that wrote the stage
    reports, gets `challenge/SKILL.md`, the packet and the evidence under test: every
    ledger row and draft answer verbatim, the chain map's joints and assessment, every
-   finding, every check the review ran and every variant it built beside its baseline,
-   with their evidence paths. `python3 <stats-review
-   skill>/scripts/build_challenge_packet.py --root <job>` writes it to
-   `work/challenge/evidence-under-test.md` from the files on disk (`--rows` and `--out`
-   for one group's rows); the coordinator, which has seen the work under test, neither
+   finding, every check in the manifest with its result, the review's other ledgers
+   with their rows counted by result, and every variant the review classed
+   (corrections included) beside its baseline, with their evidence paths. `python3
+   <stats-review skill>/scripts/build_challenge_packet.py --root <job>` writes it to
+   `work/challenge/evidence-under-test.md` from the files on disk; for one group of a
+   split run, `--rows <IDs> --group <label>` writes
+   `work/challenge/evidence-under-test-<label>.md` beside it, and every ledger row
+   stands in a packet. The coordinator, which has seen the work under test, neither
    assembles nor summarises it. The challenge agent rebuilds what it tests from the
    untouched product and the printed page and rules STANDS, STANDS WITH CHANGES, WRONG
    or ADD. Before a WRONG or STANDS WITH CHANGES ruling is relied on, a worker
@@ -409,9 +412,10 @@ from it goes into `SYNTHESIS.md`.
   differences against the render environment read at intake, and record it as a scope
   assumption.
 - Dispatch the agents Depth names: at `quick` two, at `standard` and `full` one per
-  stage, and for a long product one per fired module, one at a time. Where the harness
-  has no subagents, run them as serial passes. Check what exists before spawning: a
-  module dropped because a spawn failed is a silent gap.
+  stage, and for a long product one per fired module and one for the chain map before
+  the statements agent, one at a time. Where the harness has no subagents, run them as
+  serial passes. Check what exists before spawning: a module dropped because a spawn
+  failed is a silent gap.
 - **Usage.** A run on a subscription stops at the account's usage limits and resumes
   from `PROGRESS.md`. Never start two reviews at once on one account; record each wait
   under Running in `PROGRESS.md`.
@@ -447,7 +451,8 @@ handles which kind of task; where nothing is set, every agent uses the session's
   data from a fixed contract. Its output can be checked by looking, so a cheaper model
   can do it; a mechanical worker reports what it found (match or mismatch, the number,
   the file) and rates no statement. *Analysis*: the stage and module reports, the
-  scripts the review writes, the chain map, the provisional statement ledger, and the
+  scripts the review writes, the chain map, the provisional statement ledger, the
+  form's compile and its verify pass (`stats-consistency-review`), and the
   coordinator. Most of a run's cost is here. *Verdict*: the challenge and the verdict,
   a few short agents that decide what the review concludes, on the strongest model the
   routing offers. With one model everything runs on it; with two, analysis and verdict

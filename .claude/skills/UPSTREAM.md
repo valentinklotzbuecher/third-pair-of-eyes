@@ -63,9 +63,9 @@ changes.
 | `stats-review/scripts/check_suite_version.py` and its test | `review/scripts/check_suite_version.py` |
 | `stats-review/spec-changes.csv` (format; rows restart at R001) | `review/spec-changes.csv` |
 | `stats-review-audit/SKILL.md`, `references/audit-cases.md` | `audit-review/` |
-| `stats-review-audit/scripts/check_spec_drift.py` and its test | `audit-review/scripts/check_spec_drift.py` |
+| `stats-review-audit/scripts/check_spec_drift.py` and its test | `audit-review/scripts/check_spec_drift.py` (this suite's scopes; reads the intake record through `jobfiles.py`; a `done:` path is a file inside the job) |
 | `stats-review-audit/scripts/check_coverage.py` | `audit-review/scripts/check_coverage.py` (concept) |
-| `stats-review-audit/scripts/check_generalizations.py` and its test | `audit-review/scripts/check_generalizations.py` (concept: lists the sentences and checks their dispositions, without the signed-table check) |
+| `stats-review-audit/scripts/check_generalizations.py` and its test | `audit-review/scripts/check_generalizations.py` (concept: lists the sentences and checks their dispositions, without the signed-table check and with a narrower list of exempt phrases; a `verified:` path is a file inside the job) |
 | `stats-consistency-review/SKILL.md` | `review-digest/SKILL.md` |
 | `stats-consistency-review/scripts/check_facts.py`, `check_style.py` | `review-digest/scripts/` (this suite's fields; failures-only rule limited to the issue list) |
 | `stats-consistency-review/scripts/check_issue_coverage.py`, `render_review.py` | `review-digest/scripts/check_ledger_coverage.py`, `render_digest.py` (concepts) |

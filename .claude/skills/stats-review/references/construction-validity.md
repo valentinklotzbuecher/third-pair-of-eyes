@@ -79,21 +79,24 @@ directions. They never soften a verified error.
 
 - **A correction or a test** (`variant_class` in the check manifest). `baseline`: the
   product's own calculation or analysis as the product specifies it, re-run or
-  recomputed. `correction`: the repair of a verified defect (a formula, a unit, a
-  coding error, a value its cited source does not give, code that does not implement
-  the printed specification, inference below the level the design demands) that
-  changes nothing else. `single_change`: one choice changed. `stacked`: more than one
-  choice changed at once. `subset`: part of the data or of the population. `external`:
-  a value or data the product does not cite. Only a correction counts whatever its
-  precision: the corrected number replaces the product's. Every other class is a test
-  and must be able to count (`../SKILL.md`, the rule on checks that count): at least as
-  defensible as the product's choice, and able to come out either way.
+  recomputed. `correction`: the repair of a verified defect (a formula, a unit, a coding
+  error, a value its cited source does not give, code that does not implement the
+  printed specification, inference below the level the design demands) that changes
+  nothing else. `single_change`: one choice changed, an analysis set among them (per
+  protocol, complete cases, an as-treated set). `stacked`: more than one choice changed
+  at once. `subset`: a subgroup defined by a baseline characteristic (a sex, an age
+  band, a centre, a stratum). `external`: a value or data the product does not cite.
+  Only a correction counts whatever its precision: the corrected number replaces the
+  product's. Every other class is a test and must be able to count (`../SKILL.md`, the
+  rule on checks that count): at least as defensible as the product's choice, and able
+  to come out either way.
 - **One change at a time.** A `stacked` variant cited for or against a statement names
-  its single-change parents in `stacked_from`, each run and reported beside it. A
-  "worst case" that moves every planning value to its unfavourable end is a stack.
-  Where each change alone leaves the statement intact and only the stack does not, the
-  finding is joint sensitivity ("at least 80% power under each change alone, about
-  70% under all three together"), never a refutation on its own.
+  its parents in `stacked_from`, each making one of its changes alone (`single_change`,
+  `subset`, `external` or `correction`), each run and reported beside it. A "worst case"
+  that moves every planning value to its unfavourable end is a stack. Where each change
+  alone leaves the statement intact and only the stack does not, the finding is joint
+  sensitivity ("at least 80% power under each change alone, about 70% under all three
+  together"), never a refutation on its own.
 - **Inside the supported range.** A changed planning value comes from the range the
   sources support (the assumption ledger). A value from outside it, or for a planning
   value that has no source, is a stress test, named as one: it shows how far the
@@ -113,11 +116,13 @@ directions. They never soften a verified error.
   which rows did not change and which moved in the product's favour. One failing
   scenario cited without the others, or one rescuing scenario cited against the rest,
   is the same error.
-- **Subsets.** A subset is read beside the test of the difference between it and the
-  rest (the interaction; `methods/gelman_stern_2006_difference_test.md`), never as
+- **Subsets.** A subgroup is read beside the test of the difference between it and
+  the rest (the interaction; `methods/gelman_stern_2006_difference_test.md`), never as
   "driven by" or "absent in" from its own significance. Leaving out one centre or
   cluster at a time is an influence check and exempt. A subset of a subset bears on no
-  statement unless the SAP specifies it.
+  statement unless the SAP specifies it. An analysis set is no subgroup: a re-fit in
+  the per-protocol set is a `single_change`, read by how far the estimate and its
+  precision moved.
 - **Covariates the review adds** meet the product's own standard: measured before
   randomisation or exposure, and prespecified or justified
   (`methods/cinelli_forney_pearl_2024_bad_controls.md`). A covariate measured later is

@@ -73,15 +73,15 @@ Each miss is a FAIL, and the fix is to do the missing work, not to note it.
   every section. A run at depth `standard` or `full` without challenge reports gets the
   challenge stage now.
 - **Spec drift.** Run `python3 <stats-review-audit skill>/scripts/check_spec_drift.py --root
-  <job> --write`, do each pending item or rule it `na: <reason>`, then run it without
-  `--write` until it passes.
+  <job> --write`, do each pending item (`done: <path>`, a file inside the job) or rule
+  it `na: <reason>`, then run it without `--write` until it passes.
 - **The printed product and its source.** Run `python3 <stats-review-audit
   skill>/scripts/check_coverage.py --root <job>`. Every printed table and figure has a
   ledger row; every code chunk is named in the specification map, a ledger, a report or
   a log; every file the code reads has a feasibility row. Logged is not checked: a
-  table or figure whose ledger rows record it only as not run fails. Fix by deriving
-  the row or running the check, or rule it not applicable with a reason in
-  `coverage-na.csv`.
+  table or figure whose ledger rows record it only as not run fails, and a statement
+  or an answer that cites it is no check of it. Fix by deriving the row or running
+  the check, or rule it not applicable with a reason in `coverage-na.csv`.
 - **The statements.** Re-read the product's summary, conclusions and the sections its
   profile names. Every load-bearing sentence maps to a ledger row; a missing statement
   gets its row (and goes through the challenge stage before the verdict re-run).
@@ -113,21 +113,25 @@ d. **Propagation.** Every logged anomaly names the statements it weakens; a corr
 e. **Traceability.** Every reported number traces to a script and log in the job tree.
 f. **Sweeping sentences.** Run `python3 <stats-review-audit
    skill>/scripts/check_generalizations.py --root <job> --write`. For each sentence of
-   the synthesis it lists ("every", "all", "none", "only", "always", "never", "in the
-   same direction"), open the table, ledger or log the sentence summarises and confirm
-   every case, then record `verified: <path>` in `work/audit/generalizations.csv`, or
-   `na: <reason>` where the sentence claims nothing about a set of cases. A sentence
-   that one case contradicts is a corrections item, rewritten with the count and the
-   exceptions. Run the script without `--write` until it passes.
+   the synthesis it lists (the words of the verdict stage's rule on sweeping
+   sentences: "every", "all", "none", "only", "always", "never", "uniformly",
+   "consistently", "exclusively", "entirely", "without exception", "in no case", "the
+   same way", "the same direction"), open the table, ledger or log the sentence
+   summarises and confirm every case, then record `verified: <path>` in
+   `work/audit/generalizations.csv` (a file inside the job), or `na: <reason>` where
+   the sentence claims nothing about a set of cases. A sentence that one case
+   contradicts is a corrections item, rewritten with the count and the exceptions; a
+   sentence reworded in any way but case and spacing is a new item. Run the script
+   without `--write` until it passes.
 
 ## 3. The corrections list
 
 One item per FAIL in `CHANGELOG.md`: `file · location · old → new`, the new text
 written as the finding itself, in final wording. Mark each `EVIDENCE` (needs a number
 or artifact: produce it now) or `TEXT` (applied in step 5). An item that could change a
-statement's `holds` or kernel, an answer to a question, a cross-cutting finding or the
-bottom line is also marked `→ VERDICT`. Every TEXT item carries an **instance hunt**:
-grep every report and the synthesis for the wrong number or phrase.
+statement's `holds`, `ground` or kernel, an answer to a question, a cross-cutting
+finding or the bottom line is also marked `→ VERDICT`. Every TEXT item carries an
+**instance hunt**: grep every report and the synthesis for the wrong number or phrase.
 
 **Open items are only what this audit cannot do**: calls only the operator can make,
 and work blocked outside the job (a source still unobtainable, data the mode does not
