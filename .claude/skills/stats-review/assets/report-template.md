@@ -15,11 +15,13 @@ and states its limits.
 
 ## Findings
 
-Most important first (within each group, where the stage groups them), one block each.
-Stages number findings `D1` (document), `C1` (code-and-data), `S1` (statements). A
-module report uses its own prefix: SS sample-size, SIM simulation, EST estimand, RCT
-rct, MD missing-data, TTE time-to-event, MULT multiplicity, RM regression-model, OBS
-observational, PM prediction-model, BAY bayesian, SN small-n.
+Most important first (within each group, where the stage groups them), one block each. A
+finding keeps the ID it first got, in the ledgers and here: the order of the blocks
+shows importance, the numbers need not. Stages number findings `D1` (document), `C1`
+(code-and-data), `S1` (statements). A module report uses its own prefix: SS sample-size,
+SIM simulation, EST estimand, RCT rct, MD missing-data, TTE time-to-event, MULT
+multiplicity, RM regression-model, OBS observational, PM prediction-model, BAY bayesian,
+SN small-n.
 
 ### [D1 / C1 / S1 / SS1]. [Title]
 bears on: [the statements this finding touches, named]
@@ -32,6 +34,10 @@ direction: a defect that makes the product conservative is written as conservati
 Say so plainly when a correction leaves the result unchanged.
 
 fix: [what would resolve it, concretely]
+
+`where:` says where the defect lives. `unresolved`: text and code differ, or two
+passages of the text do, and no document says which is intended; the fix then starts
+with a question to the author.
 
 A blocked check (exact file, command, error), a check limited by the data mode, and a
 justified `NOT_APPLICABLE` are recorded here too, so the gap is visible.

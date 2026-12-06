@@ -109,8 +109,9 @@ review's scenario and never stands in for the product's number.
 
 ## The file: `analysis/statements/chain-map.md`
 
-At most about 400 words for a short product, 1,000 for a long one. The statements gate
-reads these headings and the table's columns:
+At most about 400 words for a short product, 1,000 for a long one, the rows of the
+Joints table not counted. The statements gate reads these headings and the table's
+columns:
 
 ```markdown
 # Chain map — [product title]

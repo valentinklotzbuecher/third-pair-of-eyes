@@ -133,3 +133,15 @@ def test_renamed_product_and_unfilled_params(tmp_path, capsys):
     assert q["unfilled_params"] == ["study-hra-category"]
     w = " ".join(rep["clearance"]["warnings"])
     assert "`file-name` parameter" in w and "look unfilled: study-hra-category" in w
+
+
+def test_the_reviews_own_root_files_are_not_to_be_moved(job):
+    for name in (".gitignore", "REVIEWER.md", "DISPOSITIONS.md", "ERRATA.md", "coverage.csv",
+                 "spec-drift.csv", "CONSISTENCY_REVIEW.org", "ISSUES.facts.md"):
+        write(os.path.join(str(job), name), "x\n")
+    _, rep = scan(job)
+    assert not any("packet layout" in w for w in rep["clearance"]["warnings"])
+    write(os.path.join(str(job), "protocol_v2.pdf"), "x\n")
+    _, rep = scan(job)
+    moved = [w for w in rep["clearance"]["warnings"] if "packet layout" in w]
+    assert moved and moved[0].endswith(": protocol_v2.pdf")

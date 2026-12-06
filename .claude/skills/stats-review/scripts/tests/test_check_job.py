@@ -236,6 +236,20 @@ def test_assumption_effect_required(job, capsys):
     assert code == 1 and "effect_on_N is empty" in out
 
 
+def test_a_cited_source_out_of_reach_is_a_warrant_of_its_own(job, capsys):
+    # cited, not obtainable: no finding, never SOURCED, and what rests on it is still shown
+    p = os.path.join(job, "analysis/code-and-data/assumption-ledger.csv")
+    edit(p, "none,no,UNANCHORED,+20 at 0.35",
+         "internal report 2025,unverified-here: not provided,unverified-here,+20 at 0.35")
+    assert gate(job, "code-and-data", capsys)[0] == 0
+    edit(p, "unverified-here,+20 at 0.35", "unverified-here,")
+    code, out = gate(job, "code-and-data", capsys)
+    assert code == 1 and "effect_on_N is empty" in out
+    edit(p, "unverified-here,", "unread,+20 at 0.35")
+    code, out = gate(job, "code-and-data", capsys)
+    assert code == 1 and "'unread'" in out
+
+
 def test_statement_ledger_enums_and_ids(job, capsys):
     p = os.path.join(job, "analysis/statements/statement-ledger.csv")
     edit(p, "ST02,assumption", "S2,assumption")
@@ -355,7 +369,41 @@ def test_long_chain_map_fails_for_a_short_product(job, capsys):
     short_product(job, 2)
     code, out = gate(job, "statements", capsys)
     assert code == 1 and "a chain map for a short product" in out
+    assert "words outside its tables" in out
     short_product(job, 40)
+    code, out = gate(job, "statements", capsys)
+    assert code == 0, out
+
+
+def test_words_are_tokens_with_a_letter_or_a_digit():
+    assert jf.word_count("| a | b |\n|---|---|\n| 80% — or 0.8 | → N |") == 6
+    assert jf.word_count("") == 0 and jf.word_count(None) == 0
+
+
+def test_words_option_prints_each_texts_count_and_limit(job, capsys):
+    # a text is written to its limit and checked once, without running a gate
+    short_product(job, 2)
+    with open(os.path.join(job, "SYNTHESIS.md"), "a", encoding="utf-8") as fh:
+        fh.write("\n" + "word " * 3200 + "\n")
+    assert check_job.main(["--root", job, "--words", "SYNTHESIS.md",
+                           "analysis/statements/chain-map.md", "00_ASSIGNMENT.md",
+                           "missing.md"]) == 0
+    out = capsys.readouterr().out
+    assert re.search(r"SYNTHESIS\.md: \d+ words; a synthesis for a short product is at most "
+                     r"about 3000, the gate fails above 3750: over, inside the tolerance", out)
+    assert "chain-map.md:" in out and "words outside its tables" in out and ": within" in out
+    assert "00_ASSIGNMENT.md:" in out and "no length limit applies" in out
+    assert "missing.md: no such file" in out
+    assert "PASS" not in out and "FAIL" not in out
+
+
+def test_chain_map_length_leaves_the_joints_table_out(job, capsys):
+    # a required table's rows (paths, IDs) are no prose: a long table never fails the limit
+    p = os.path.join(job, "analysis/statements/chain-map.md")
+    row = next(line for line in open(p, encoding="utf-8").read().splitlines()
+               if line.startswith("| J1 "))
+    edit(p, row, row.rstrip().rstrip("|") + ("path " * 600) + "|")
+    short_product(job, 2)
     code, out = gate(job, "statements", capsys)
     assert code == 0, out
 
@@ -650,7 +698,7 @@ def test_new_job_writes_the_job_gitignore_once(tmp_path, capsys):
     j = tmp_path / "review" / "2026-11-12_quick"
     assert new_job.main([str(j)]) == 0
     text = open(j / ".gitignore", encoding="utf-8").read()
-    for line in ("01_product/", "02_governing/", "04_data/", "lit/", "*.sas7bdat"):
+    for line in ("01_product/", "02_governing/", "04_data/", "lit/", "work/pages/", "*.sas7bdat"):
         assert line in text.split("\n")
     write(str(j / ".gitignore"), "custom\n")
     assert new_job.main([str(j)]) == 0

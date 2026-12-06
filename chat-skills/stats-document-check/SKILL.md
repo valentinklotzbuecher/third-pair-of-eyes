@@ -44,15 +44,21 @@ status (draft, interim, final) from its title page and footer, and the registry
 identifiers it carries. A product whose title page, footer revision and source revision
 disagree has a version problem; record it.
 
-**Consistency table.** One row per design element, with the columns `element | product
-| protocol | sap | sse | registry | other | status | evidence`: each cell the value as
-printed with its location (`other` holds the user's questions, a second statement of
-the element inside the product, or a document not named in the columns), and `status`
-one of `consistent`, `differs`, `missing-in-product`, `missing-elsewhere`, `not in chat`
-or `not-applicable`. With no governing document attached, the table still records each
+**Consistency table.** One row per design element, with the columns `element | product |
+protocol | sap | sse | registry | other | status | evidence`: each cell the value as
+printed with its location (`other` holds the user's questions, a second statement of the
+element inside the product, or a document not named in the columns; the cell of a
+governing document that is not attached reads `not in chat`), and `status` one of
+`consistent`, `differs`, `missing-in-product`, `missing-elsewhere`, `not in chat` or
+`not-applicable`. With no governing document attached, the table still records each
 element as the product states it (once or several times) and as the user's questions
-state it. Walk at least these elements, as far as the product type covers them
-(`references/product-profiles.md`):
+state it. `status` is the result of the comparisons the chat allows, and `evidence`
+names them: a row is `consistent` or `differs` on the statements that are there, and
+`not in chat` only where the product states the element once and nothing attached states
+it again. An element the type requires and the product never states is
+`missing-in-product`, also where a recomputation needs it (a correlation, a standard
+deviation, an allocation ratio the print omits). Walk at least these elements, as far as
+the product type covers them (`references/product-profiles.md`):
 
 - primary endpoint: definition, measurement, time frame or window, scoring;
 - estimand attributes: population, treatment conditions, variable, intercurrent
@@ -111,18 +117,19 @@ Walk every summary, table, figure, caption and conclusion of the rendered produc
   quantity | printed | inputs (with locations) | recomputed | method | result |
   tolerance | note`; `method` is the function call or formula; `result` is one of
   `match`, `rounding` (agrees to the printed precision), `within-band` (agrees within a
-  stated band: Monte Carlo error, the precision of a figure read, an interval implied
-  by rounded inputs; the band goes in `tolerance`) or `mismatch`; `note` says what the
+  stated band: Monte Carlo error, the precision of a figure read, an interval implied by
+  rounded inputs; the band goes in `tolerance`) or `mismatch`; `note` says what the
   check could detect where that is not obvious. A mismatch explained by Monte Carlo
   error or by printed rounding is recorded with its explanation and is not raised as a
   finding. Typical checks, with functions in `scripts/recompute.py`: percentages from
   counts; sums and totals; an inflation for dropout (N / (1 − d) is the usual
-  convention; N × (1 + d) under-inflates and is a finding unless stated); rounding up to
-  an even number or a multiple of the block size; risk and mean differences, ratios and
-  their intervals (an interval for a ratio is symmetric on the log scale); a p-value
-  against its interval (Altman and Bland's method, `p_from_ci()`); an expected mean
-  score or event rate from component values and weights. `agree()`, `agree_band()` and
-  `agree_interval()` give the `result`.
+  convention; N × (1 + d) under-inflates and is a finding unless the product states the
+  loss the randomised N then covers, which printing the multiplication does not);
+  rounding up to an even number or a multiple of the block size; risk and mean
+  differences, ratios and their intervals (an interval for a ratio is symmetric on the
+  log scale); a p-value against its interval (Altman and Bland's method, `p_from_ci()`);
+  an expected mean score or event rate from component values and weights. `agree()`,
+  `agree_band()` and `agree_interval()` give the `result`.
 - **Statements of sensitivity, robustness and adequacy.** Every sentence of the form
   "results are robust / similar / not sensitive to X", "the sample size is primarily
   driven by Y", "power remains above Z% under …", "a conservative approximation",
@@ -186,11 +193,12 @@ Follow the product's profile (`references/product-profiles.md`) for what is core
   covariates chosen after seeing the data; in observational comparisons, adjustment
   sets with mediators or colliders.
 - **Reporting guideline.** Read the product against the guideline its type calls for
-  (SPIRIT for a protocol, the Gamble et al. SAP guideline, CONSORT and its extensions
-  for a trial report, STROBE, TRIPOD+AI, STARD; `references/clinical-guidelines.md`). A
-  missing item becomes a finding only when a load-bearing statement depends on it or a
-  reader could not implement or interpret the product without it; the checklist is a
-  lead, not the check.
+  (SPIRIT's sample size item and DELTA² for a sample size estimation, SPIRIT for a
+  protocol, the Gamble et al. SAP guideline, CONSORT and its extensions for a trial
+  report, STROBE, TRIPOD+AI, STARD; `references/clinical-guidelines.md`). A missing item
+  becomes a finding only when a load-bearing statement depends on it or a reader could
+  not implement or interpret the product without it; the checklist is a lead, not the
+  check.
 - **The user's questions.** For each question the user asked, note what this check
   found that bears on it and what the code review must establish to answer it.
 

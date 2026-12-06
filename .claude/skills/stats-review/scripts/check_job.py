@@ -58,7 +58,8 @@ code-and-data
       not applicable has its stub. At depth `quick`, `not run — depth quick` rows are
       accepted.
   C7  sample-size-diagnostics fired → assumption-ledger.csv with rows, `warrant` in
-      {SOURCED, DERIVED, CONTESTED, TRANSPORTED, UNANCHORED, CONVENIENCE},
+      {SOURCED, DERIVED, CONTESTED, TRANSPORTED, UNANCHORED, CONVENIENCE,
+      unverified-here},
       `effect_on_N` filled for every row not SOURCED.
 statements
   S1  review/statements-REPORT.md passes R1 and has a table with `Centrality`,
@@ -130,7 +131,8 @@ ENUM = {
     "row_role": {"verdict-bearing", "rebuttal", "harness"},
     "variant": {"baseline", "correction", "single_change", "stacked", "subset", "external"},
     "data_mode": {"none", "synthetic", "shared"},
-    "warrant": {"sourced", "derived", "contested", "transported", "unanchored", "convenience"},
+    "warrant": {"sourced", "derived", "contested", "transported", "unanchored", "convenience",
+                "unverified-here"},
     "kind": {"result", "calculation", "assumption", "specification", "interpretation"},
     "centrality": {"primary", "supporting", "peripheral"},
     "holds": {"holds", "narrower", "not established"},
@@ -221,14 +223,14 @@ class Gate:
                     else "stage report")
         return text
 
-    def length(self, code, rel, text, kind):
+    def length(self, code, rel, text, kind, counted=""):
         """Proportion: a report or synthesis longer than TOLERANCE times its limit for
-        the product's size class fails."""
+        the product's size class fails. `counted` names what the count leaves out."""
         size = jf.size_class(self.root)
         limit = jf.WORD_LIMITS[size][kind]
         n = jf.word_count(text)
         if n > limit * jf.TOLERANCE:
-            self.fail(code, f"{rel} is {n} words; a {kind} for a {size} product is at most "
+            self.fail(code, f"{rel} is {n} words{counted}; a {kind} for a {size} product is at most "
                             f"about {limit} (fails above {int(limit * jf.TOLERANCE)}). Cut "
                             "repetition and narrative, not checks or evidence paths.")
 
@@ -593,7 +595,7 @@ def check_chain_map(g, rows):
     for s in CHAIN_SECTIONS:
         if s.lower() not in titles:
             g.fail("S4", f"{rel} has no `## {s}` section.")
-    g.length("S4", rel, text, "chain map")
+    g.length("S4", rel, jf.prose(text), "chain map", " outside its tables")
     if "joined-up assessment" in titles and not jf.section_text(text, "Joined-up assessment"):
         g.fail("S4", f"{rel}: the joined-up assessment is empty.")
     need = ("joint", "basis", "verdict", "statements", "evidence")
@@ -847,12 +849,42 @@ STAGES = {
 }
 
 
+def words(root, files):
+    """Print each text's word count as its gate takes it, with the limit for the
+    product's size class: a text is written to its limit, then checked once."""
+    size = jf.size_class(root)
+    for f in files:
+        full = f if os.path.isabs(f) else os.path.join(root, f)
+        rel = os.path.relpath(full, root).replace(os.sep, "/")
+        if not os.path.isfile(full):
+            print(f"{rel}: no such file")
+            continue
+        text = jf.read_text(full)
+        kind = jf.limit_kind(rel)
+        n = jf.word_count(jf.prose(text) if kind == "chain map" else text)
+        if kind is None:
+            print(f"{rel}: {n} words (no length limit applies to this file)")
+            continue
+        limit = jf.WORD_LIMITS[size][kind]
+        state = "within" if n <= limit else \
+            "over, inside the tolerance" if n <= limit * jf.TOLERANCE else "FAILS"
+        print(f"{rel}: {n} words{' outside its tables' if kind == 'chain map' else ''}; "
+              f"a {kind} for a {size} product is at most about {limit}, the gate fails "
+              f"above {int(limit * jf.TOLERANCE)}: {state}")
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="stats-review stage gate")
     ap.add_argument("--root", default=".")
     ap.add_argument("--stage", default="all", choices=list(STAGES) + ["all"])
+    ap.add_argument("--words", nargs="+", metavar="FILE",
+                    help="print each text's length as its gate counts it, and its limit; "
+                         "runs no gate")
     a = ap.parse_args(argv)
     root = os.path.abspath(a.root)
+    if a.words:
+        return words(root, a.words)
     assign = jf.read_assignment(root)
     g = Gate(root)
     if assign is None:

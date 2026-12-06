@@ -98,6 +98,17 @@ pc <- power_curve_crossing(n, rej, R, target = 0.8)
 truth <- exp((qlogis(0.8) + 9) / 2.4)
 check("power_curve_crossing within 2% of truth", abs(pc$crossing / truth - 1) < 0.02)
 check("power_curve_crossing reports first grid point", !is.na(pc$first_grid_reaching_target))
+check("power_curve_crossing interval covers the truth",
+      pc$ci95[1] < truth && truth < pc$ci95[2] && pc$ci95[1] < pc$crossing && pc$crossing < pc$ci95[2])
+# its standard error is the spread of the crossing over repeated simulations of the grid
+set.seed(11)
+cr <- suppressWarnings(replicate(400, {   # 1 fit in 100 warns of misfit by chance
+  r <- power_curve_crossing(n, rbinom(length(n), 500, true_p), 500, target = 0.8)
+  c(r$crossing, r$se)
+}))
+check("power_curve_crossing se matches the simulated spread",
+      abs(mean(cr[2, ]) / sd(cr[1, ]) - 1) < 0.15)
+check("power_curve_crossing se shrinks with replicates", pc$se < mean(cr[2, ]) / 2)
 
 # band and interval agreement
 check("agree_band within Monte Carlo band", agree_band("81%", 80.4, band = 1.2) == "within-band")

@@ -310,7 +310,8 @@ def test_render_preview_and_form(tmp_path, capsys):
     assert "The control-group rate has no source" in major and "figure caption" not in major
     assert "[text and R code]" in major
     org = open(f"{j}/CONSISTENCY_REVIEW.org", encoding="utf-8").read()
-    assert org.startswith("*** CONSISTENCY REVIEW\n**** Assignment")
+    assert org.startswith("*** CONSISTENCY REVIEW\nPreview, not final: ")
+    assert "\n**** Assignment\n" in org
     assert "***** Answer to issues listed in 'Assignment'" in org
     assert "- [X] Statistical product needs major changes in the text" in org
     page = open(f"{j}/CONSISTENCY_REVIEW.html", encoding="utf-8").read()
@@ -453,16 +454,17 @@ def test_simple_md_bullet_continuation_stays_in_its_sentence():
 
 def test_evidence_appendix_links_only_committable_files(tmp_path):
     srcs = ("SYNTHESIS.md; work/logs/a.log L12; 01_product/example.qmd; work/pkg/x.qmd; "
-            "work/pkg/variants/v1.diff; work/missing.log; 04_data/d.csv")
+            "work/pkg/variants/v1.diff; work/missing.log; 04_data/d.csv; work/pages/p2.png")
     j = make(tmp_path, issues=ISSUES.replace("sources: SYNTHESIS.md", f"sources: {srcs}", 1))
-    for rel in ("work/logs/a.log", "work/pkg/x.qmd", "work/pkg/variants/v1.diff", "04_data/d.csv"):
+    for rel in ("work/logs/a.log", "work/pkg/x.qmd", "work/pkg/variants/v1.diff", "04_data/d.csv",
+                "work/pages/p2.png"):
         write(f"{j}/{rel}", "x")
     assert render_review.main([f"{j}/ISSUES.md", "--org"]) == 0
     md = open(f"{j}/CONSISTENCY_REVIEW.md", encoding="utf-8").read()
     ev = md.split("## Evidence behind each issue", 1)[1].split("---", 1)[0]
     assert "[work/logs/a.log](work/logs/a.log)" in ev and "[SYNTHESIS.md](SYNTHESIS.md)" in ev
     assert "work/pkg/variants/v1.diff" in ev
-    for never in ("01_product", "work/pkg/x.qmd", "work/missing.log", "04_data"):
+    for never in ("01_product", "work/pkg/x.qmd", "work/missing.log", "04_data", "work/pages"):
         assert never not in ev
     assert '<a href="work/logs/a.log">' in open(f"{j}/CONSISTENCY_REVIEW.html", encoding="utf-8").read()
     assert "[[file:work/logs/a.log][work/logs/a.log]]" in open(f"{j}/CONSISTENCY_REVIEW.org", encoding="utf-8").read()
@@ -479,6 +481,140 @@ def test_render_writes_reviewer_note_and_dispositions_once(tmp_path):
     write(f"{j}/DISPOSITIONS.md", disp.replace("undecided", "kept"))
     assert render_review.main([f"{j}/ISSUES.md"]) == 0
     assert "undecided" not in open(f"{j}/DISPOSITIONS.md", encoding="utf-8").read()
+
+
+def test_build_line_never_prints_and_the_org_form_is_marked(tmp_path):
+    # with mistune installed raw HTML is escaped: the form's own comment must stay one
+    j = make(tmp_path)
+    assert render_review.main([f"{j}/ISSUES.md", "--org"]) == 0
+    page = open(f"{j}/CONSISTENCY_REVIEW.html", encoding="utf-8").read()
+    assert "&lt;!--" not in page and "<!-- stats-consistency-review build:" in page
+    assert render_review.md_to_html("x\n\n<!-- stats-consistency-review build: a=b -->\n") \
+        .rstrip().endswith("<!-- stats-consistency-review build: a=b -->")
+    org = open(f"{j}/CONSISTENCY_REVIEW.org", encoding="utf-8").read()
+    sha = iss.sha256_file(f"{j}/ISSUES.md")
+    assert org.startswith("*** CONSISTENCY REVIEW\nPreview, not final: ")
+    assert org.rstrip().split("\n")[-1] == \
+        f"# stats-consistency-review build: ledger=ISSUES.md sha256={sha} final=no"
+    led = iss.read_issues(f"{j}/ISSUES.md")
+    final = render_review.build_org(led, j, final=True)
+    assert final.startswith("*** CONSISTENCY REVIEW\n**** Assignment") and "Preview" not in final
+    assert final.rstrip().endswith("final=yes")
+
+
+def test_dispositions_follow_the_ledger_until_the_reviewer_writes(tmp_path):
+    # a preview's file must not go stale when a later revision renames or adds an issue
+    j = make(tmp_path)
+    assert render_review.main([f"{j}/ISSUES.md"]) == 0
+    renamed = ISSUES.replace("### 3. A figure caption shows 0.58", "### 3. Figure 1 states 0.58")
+    write(f"{j}/ISSUES.md", renamed)
+    assert render_review.main([f"{j}/ISSUES.md"]) == 0
+    disp = open(f"{j}/DISPOSITIONS.md", encoding="utf-8").read()
+    assert "Figure 1 states 0.58" in disp and "A figure caption" not in disp
+    for touched in (disp.replace("reviewer:", "reviewer: A. Reviewer"),
+                    disp.replace("- Minor 1: undecided", "- Minor 1: dropped — a slip"),
+                    disp + "\nMy own note.\n", "custom\n"):
+        write(f"{j}/DISPOSITIONS.md", touched)
+        write(f"{j}/ISSUES.md", ISSUES)
+        assert render_review.main([f"{j}/ISSUES.md"]) == 0
+        assert open(f"{j}/DISPOSITIONS.md", encoding="utf-8").read() == touched
+
+
+def test_lists_with_form_labels_follow_the_forms_order(tmp_path):
+    # ledger order Major, Minor, Major: the form prints Major 1, Major 2, Minor 1
+    swapped = ISSUES.replace("### 3. A figure caption shows 0.58\nseverity: Minor",
+                             "### 3. A figure caption shows 0.58\nseverity: Major")
+    swapped = swapped.replace("### 2. The dropout allowance multiplies instead of dividing\n"
+                              "severity: Major",
+                              "### 2. The dropout allowance multiplies instead of dividing\n"
+                              "severity: Minor")
+    j = make(tmp_path, issues=swapped)
+    led = iss.read_issues(f"{j}/ISSUES.md")
+    assert [lab for lab, _ in iss.form_order(led["issues"])] == ["Major 1", "Major 2", "Minor 1"]
+    assert render_review.main([f"{j}/ISSUES.md", "--org"]) == 0
+    disp = open(f"{j}/DISPOSITIONS.md", encoding="utf-8").read()
+    assert disp.index("- Major 2:") < disp.index("- Minor 1:")
+    ev = open(f"{j}/CONSISTENCY_REVIEW.md", encoding="utf-8").read().split(
+        "## Evidence behind each issue", 1)[1]
+    assert ev.index("**Major 2.**") < ev.index("**Minor 1.**")
+
+
+def test_form_length_counts_the_reviews_own_text_only(tmp_path, capsys):
+    # paths and labels in field lines, and the assignment's questions, are no prose
+    j = make(tmp_path)
+    os.makedirs(f"{j}/review", exist_ok=True)
+    with open(f"{j}/review/intake-scan.json", "w", encoding="utf-8") as fh:
+        json.dump({"pdfs": [{"path": "01_product/example.pdf", "pages": "2"}]}, fh)
+    base = iss.form_words(iss.read_issues(f"{j}/ISSUES.md"))
+    long_fields = ISSUES.replace("sources: SYNTHESIS.md",
+                                 "sources: " + "; ".join(f"work/logs/l{k}.log L{k}"
+                                                         for k in range(700)), 1)
+    long_fields = long_fields.replace("### Q1. Is N driven by the effect?",
+                                      "### Q1. Is N driven by the effect" + " or so" * 300 + "?")
+    write(f"{j}/ISSUES.md", long_fields)
+    assert iss.form_words(iss.read_issues(f"{j}/ISSUES.md")) == base
+
+    def words(s):                       # a word carries a letter or a digit
+        return sum(1 for t in s.split() if re.search(r"\w", t))
+
+    assert base == words("The sample size is reproduced; the control rate needs a source.") \
+        + sum(words(i["title"] + " " + i["body"])
+              for i in iss.read_issues(f"{j}/ISSUES.md")["issues"]) \
+        + words("Yes: the effect moves N most. The documents do not say how deaths are handled.")
+
+
+def test_fact_gate_lists_sources_before_the_reviews_own_text(tmp_path):
+    # the judgment pass reads each number against its source; the review's own files
+    # repeat every number of the ledger and come last, or are named as the only place
+    import subprocess
+    j = make(tmp_path)
+    write(f"{j}/review/extracts/01_product_example.txt", "a rate of 0.40 in Table 3\n")
+    write(f"{j}/work/logs/ss.log", "rate 0.40\ncaption 0.58 text 0.57\n")
+    write(f"{j}/PROGRESS.md", "0.40 0.58 0.57 84 1.10 92.4 0.90 93.3\n")
+    p = subprocess.run([sys.executable, os.path.join(os.path.dirname(HERE), "check_facts.py"),
+                        f"{j}/ISSUES.md", "--no-manifest"], stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT, universal_newlines=True)
+    assert p.returncode == 0, p.stdout
+    first = {}
+    for line in p.stdout.split("\n"):
+        m = re.match(r"^\s+(\S+) ~ (\S+?):\d+:", line)
+        if m:
+            first.setdefault(m.group(1), m.group(2))
+    assert first["0.40"] == "review/extracts/01_product_example.txt"
+    assert first["0.58"] == "work/logs/ss.log"
+    assert first["92.4"] == "PROGRESS.md"
+    assert "92.4 ~ found only in the review's own text" in p.stdout
+    assert "0.40 ~ found only in the review's own text" not in p.stdout
+
+
+def test_register_gate_passes_once_the_manual_pass_is_recorded(tmp_path):
+    # without a passage scanner the engine can only exit INCOMPLETE; the recorded manual
+    # pass on this revision is what passes the gate
+    import subprocess
+    j = make(tmp_path)
+    script = os.path.join(os.path.dirname(HERE), "check_style.py")
+    env = {k: v for k, v in os.environ.items() if k != "PASSAGE_SCANNER"}
+
+    def run():
+        p = subprocess.run([sys.executable, script, f"{j}/ISSUES.md"], env=env,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                           universal_newlines=True)
+        return p.returncode, p.stdout
+
+    code, out = run()
+    assert code == 1 and "INCOMPLETE: the register layer never ran" in out, out
+    sha = iss.sha256_file(f"{j}/ISSUES.md")
+    write(f"{j}/ISSUES.keeps.md", "gate: manual pass — 2026-12-06 — sha256:000000000000\n")
+    assert run()[0] == 1                                  # a record of another revision
+    write(f"{j}/ISSUES.keeps.md", f"gate: manual pass — 2026-12-06 — sha256:{sha[:12]}\n")
+    code, out = run()
+    assert code == 0 and "manual pass is recorded" in out, out
+    write(f"{j}/ISSUES.md", ISSUES.replace("The rate of 0.40 is stated without a source.",
+                                           "The printed rate of 0.40 verifies exactly."))
+    sha = iss.sha256_file(f"{j}/ISSUES.md")
+    write(f"{j}/ISSUES.keeps.md", f"gate: manual pass — 2026-12-06 — sha256:{sha[:12]}\n")
+    code, out = run()
+    assert code == 1 and "LEDGER TELLS" in out, out      # a tell still fails the gate
 
 
 def test_check_dispositions(tmp_path, capsys):

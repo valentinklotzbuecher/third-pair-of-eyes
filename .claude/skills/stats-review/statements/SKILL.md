@@ -57,6 +57,11 @@ the files, never a remembered number. Screen every result row:
 - `state = DATA_NOT_SHARED` → the statement's printed number is `unverified-here` for
   that reason; its arithmetic, consistency and specification are still decided on the
   evidence that exists.
+- `warrant = unverified-here` → the assumption's `status` is `unverified-here`, and
+  `holds` is decided on the evidence that exists: the citation as printed (whether it
+  names a source for this population, endpoint and time frame), the value's
+  consistency across the product, and what the review's own search found. A source
+  that is cited and could not be opened never makes a row `not established` by itself.
 - Scope assumptions in earlier reports carry into every row that relies on them; if
   one was overturned, re-derive or flag what depended on it.
 

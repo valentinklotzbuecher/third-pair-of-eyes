@@ -108,6 +108,17 @@ def is_review_prose(rel):
     rel = rel.replace(os.sep, "/")
     return any(fnmatch.fnmatch(rel, pat) for pat in REVIEW_PROSE)
 
+
+def hit_rank(rel):
+    """Where a number was found, in the order the judgment pass wants to see it: 0 a
+    primary source (the product, its code, a governing document, an extract), 1 the
+    review's evidence (logs, results and ledgers under work/ and analysis/), 2 the
+    review's own text, which repeats the ledger's numbers and supports none."""
+    rel = rel.replace(os.sep, "/")
+    if not is_review_prose(rel):
+        return 0
+    return 1 if rel.startswith(("work/", "analysis/")) else 2
+
 _TRANS = str.maketrans({
     "‘": "'", "’": "'", "“": '"', "”": '"',
     "–": "-", "—": "-", "−": "-",
@@ -460,6 +471,7 @@ def main():
                 hits = [h[:3] for c in uniq_vals if round(c, d) == v
                         for h in val_index[c] if h[3] >= d]
             if hits:
+                hits = sorted(hits, key=lambda h: hit_rank(h[0]))
                 in_hits = [h for h in hits
                            if accepted is None or acc_has(accepted, h[0])]
                 shown = (in_hits or hits)[:3]
@@ -481,6 +493,9 @@ def main():
                     print(f"    {s} ~ {rel}:{i}: {txt[:110]}{mark}")
                 if len(hits) > len(shown):
                     print(f"    {s} ~ (+{len(hits) - len(shown)} more)")
+                if hit_rank(hits[0][0]) == 2:
+                    print(f"    {s} ~ found only in the review's own text: the judgment "
+                          "pass names the source or log line that carries it")
                 if not in_hits:
                     if ruled:
                         print(f"    {s} ~ outside accepted inputs — "

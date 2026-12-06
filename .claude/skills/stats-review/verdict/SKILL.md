@@ -135,6 +135,7 @@ Write these sections, in this order, under the title
    Recomputed | Method and inputs | Agreement | Evidence |`, `Agreement` one of
    `agrees`, `agrees to rounding`, `disagrees`, `not recomputed (reason)`. A number
    whose recomputation reused the product's own inputs says so in the method column.
+   A recomputed number that is not primary is cited in its finding, not here.
 7. **`## Answers to the assignment questions`**: one `### Q1. <question, verbatim>`
    block per question, with the answer in plain prose (direct, evidence-led, including
    "no" and "it depends on X, which the product does not state"), then a `basis:`
@@ -155,13 +156,16 @@ Write these sections, in this order, under the title
    states what would resolve the finding, concretely ("use N / (1 − 0.10) and round up
    to the next multiple of the block size: 94 → 106"). Importance follows the
    highest-ranked statement a finding bears on: `primary` before `supporting` before
-   `peripheral`, then `not established` before `narrower`, then the number of
-   statements; ties keep the product's order. Findings that bear only on rows that
-   hold come last. A finding absorbed into a cross-cutting finding is still listed,
-   with a pointer to that block.
+   `peripheral`, then `not established` before `narrower`, then ground `error` before
+   `reach`, then the number of statements; ties keep the product's order, by each
+   finding's first printed location. Findings that bear only on rows that hold come
+   last. A finding absorbed into a cross-cutting finding is still listed, with a
+   pointer to that block by its title (its ID may follow in parentheses).
 10. **`## Limits of this review`**: what was not checked and why: data not shared,
     sources not obtained, modules not run at this depth, simulations run at reduced
-    replicates. Each limit names the statements it leaves `unverified-here`.
+    replicates. Each limit names the statements it leaves `unverified-here`. A stage
+    finding that records only a limit of the review (a blocked check, a source out of
+    reach, data not shared) is listed here, named, and is no finding of the synthesis.
 11. **`## Counts`**: the rows that do not hold by ground (`error`, `reach`) and by
     `not established` and `narrower`, naming the finding behind each group; the rows
     whose `holds` moved from the statements stage's, toward `holds` and toward `not
@@ -171,9 +175,11 @@ Write these sections, in this order, under the title
 
 Numbers quoted from print are checked against the page. A statement whose only direct
 checks were unrun or invalid is never surviving: its Holds is `not established` and its
-Status `untested`, unless the reason is the data mode, in which case Status is
+Status `untested`, unless the reason is a limit on the review (data not shared under
+the data mode, a cited source it could not obtain), in which case Status is
 `unverified-here` and Holds is decided on the evidence that exists (its arithmetic,
-consistency and specification).
+consistency and specification; for an assumption, its citation as printed and what the
+review's own search found).
 
 ## A re-run after an audit correction
 

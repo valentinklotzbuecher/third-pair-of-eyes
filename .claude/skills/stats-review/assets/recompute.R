@@ -227,10 +227,12 @@ mcse_prop <- function(p, R) sqrt(p * (1 - p) / R)
 # the number of replicates rejecting at each grid point, `R` replicates per point.
 # Fits a binomial GLM of power on log(n), optionally only over `window` (a local fit
 # around the crossing is better than a global one when the curve's shape is not
-# logistic in log n). Returns the crossing, the first grid point whose simulated
-# power reaches the target (for comparison), and a goodness-of-fit check: a Pearson
-# chi-square p below 0.01 means the curve does not describe the grid — narrow the
-# window or add replicates before using the crossing.
+# logistic in log n). Returns the crossing with its Monte Carlo standard error and a
+# 95% interval (delta method on log n, from the fit's covariance: the error of the
+# simulation at the grid, never of the planning values), the first grid point whose
+# simulated power reaches the target (for comparison), and a goodness-of-fit check: a
+# Pearson chi-square p below 0.01 means the curve does not describe the grid — narrow
+# the window or add replicates before using the crossing; its error is then too small.
 #
 # Use the raw simulated power at each grid point. A curve made monotone for display
 # (a running maximum, cummax()) is not the simulated power: fitting it biases the
@@ -247,6 +249,8 @@ power_curve_crossing <- function(n, rejections, R, target = 0.8,
   b <- coef(fit)
   eta <- if (link == "logit") qlogis(target) else qnorm(target)
   crossing <- exp((eta - b[[1]]) / b[[2]])
+  grad <- c(-1 / b[[2]], -log(crossing) / b[[2]])          # d log(crossing) / d coef
+  se_log <- sqrt(drop(t(grad) %*% vcov(fit) %*% grad))
   simulated <- rejections / R
   first_grid <- if (any(simulated >= target)) min(n[simulated >= target]) else NA_real_
   x2 <- sum(residuals(fit, type = "pearson")^2)
@@ -254,7 +258,9 @@ power_curve_crossing <- function(n, rejections, R, target = 0.8,
   if (is.finite(p_fit) && p_fit < 0.01)
     warning(sprintf("power curve fits the grid poorly (Pearson chi-square p = %.3g); ",
                     p_fit), "narrow `window` around the crossing or add replicates")
-  list(crossing = crossing, first_grid_reaching_target = first_grid,
+  list(crossing = crossing, se = crossing * se_log,
+       ci95 = crossing * exp(c(-1, 1) * stats::qnorm(0.975) * se_log),
+       first_grid_reaching_target = first_grid,
        coef = b, deviance = deviance(fit), df = df.residual(fit),
        pearson_chisq = x2, fit_p = p_fit, window = range(n))
 }

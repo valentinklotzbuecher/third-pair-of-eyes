@@ -176,11 +176,16 @@ write what they need under "Requests for the operator" in `00_INTAKE.md`.
   (Intake, step 1). Never open, print or summarise a file the data mode does not
   clear, not even to check whether it is real data.
 - **Confirm once.** Tell the user the depth and data mode the assignment sets, the size
-  class the scan prints and what the run needs (on a short SSE, depth `quick` took
-  about half an hour of model time and `standard` about one 5-hour usage window), and
-  wait for the go-ahead. Ask them to check their usage (`/usage`); suggest waiting or
-  `quick` when the weekly window is above about 70%. Never start a second review while
-  one runs on the same account.
+  class the scan prints, the model and reasoning effort the agents will run at (the
+  session's, unless the operator's routing sets others) and what the run needs (on a
+  two-page SSE, depth `quick` took between half an hour and an hour and three quarters
+  of agent time, the longer with every agent at the maximum reasoning effort, and
+  `standard` about one 5-hour usage window), and wait for the go-ahead. Ask them to
+  check their usage (`/usage`); suggest waiting when the current session window is
+  largely used, and waiting or `quick` when the weekly window is above about 70%.
+  Never start a second review while one runs on the same account. A run that a usage
+  limit stops is continued when the limit resets: by the stopped agent where the
+  harness can resume it, otherwise by a fresh agent from `PROGRESS.md`.
 - **Billing.** Check whether `ANTHROPIC_API_KEY` is set without printing it
   (`[ -n "${ANTHROPIC_API_KEY:-}" ] && echo set`); if it is, tell the user the run may
   be billed to that key rather than their subscription (`/status` shows which).
@@ -265,7 +270,8 @@ request in its report; the coordinator relays it.
 │   │                   assumption-ledger.csv (SSE) · module-walk.md · <module>-REPORT.md
 │   └── statements/     chain-map.md · statement-ledger.csv · questions.csv ·
 │                       driver-matrix.csv
-├── work/          pkg/ (working copy of 01_product) · synthetic/ · scripts/ · logs/ ·
+├── work/          pkg/ (working copy of 01_product) · pages/ (page images and figure
+│                  dumps of the delivered documents) · synthetic/ · scripts/ · logs/ ·
 │                  results/ · challenge/ · annotated/ · digest/ · followup/
 └── SYNTHESIS.md   the verdict stage's deliverable
 ```
@@ -309,13 +315,16 @@ size (`scripts/jobfiles.py`, `size_class`).
 | Stage report (document, code-and-data, statements) | 1,500 | 4,000 |
 | Module report | 600 | 2,000 |
 | Challenge report | 1,500 | 4,000 |
-| Chain map | 400 | 1,000 |
+| Chain map, outside its Joints table | 400 | 1,000 |
 | `SYNTHESIS.md` | 3,000 | 8,000 |
 | The form's general comments, issues and answers | 1,000 | 3,000 |
 
-The gates fail a text above 1.25 times its limit. Cut repetition and narrative, never
-a check, a number or an evidence path; detail that does not fit stays in the work files
-the text points to. For a short product the statement ledger keeps at most 15 rows.
+A word is a token that carries a letter or a digit. The gates fail a text above 1.25
+times its limit; a text between the two stands as it is. `python3 scripts/check_job.py
+--root <job> --words <file>` prints a text's count and its limit without running a gate:
+write to the limit, then check once. Cut repetition and narrative, never a check, a
+number or an evidence path; detail that does not fit stays in the work files the text
+points to. For a short product the statement ledger keeps at most 15 rows.
 
 ## Stages
 
@@ -442,8 +451,9 @@ every step re-reads the agent's whole context, so one long agent costs several t
 what the same work costs split across short ones. None of this rations checking:
 every check the stages require still runs.
 
-"The operator's routing" is whatever the operator or the harness sets for which model
-handles which kind of task; where nothing is set, every agent uses the session's model.
+"The operator's routing" is whatever the operator or the harness sets for which model,
+at which reasoning effort, handles which kind of task; where nothing is set, every
+agent uses the session's model and effort.
 
 - **Route by kind of task.** There are three kinds, tagged on each stage and step.
   *Mechanical*: filing sources, dumping and reading printed pages, re-running scripts
@@ -484,7 +494,10 @@ handles which kind of task; where nothing is set, every agent uses the session's
   and columns needed, long files by section; send bulky output to a file.
 - **Text first, then the page.** Locate quotes and numbers in `review/extracts/`
   first; where a rule requires the page, render only that page
-  (`pdftoppm -f N -l N -r 150`), cropped to the table or paragraph.
+  (`pdftoppm -f N -l N -r 150`), cropped to the table or paragraph, into
+  `work/pages/`. A page image or a figure's dump is a copy of the delivered document:
+  it lives there, is never committed and is never an issue's evidence; the script
+  that read it and its log are.
 - **Figures are print.** A value read off a figure (a curve's crossing, an annotated
   point, an axis) is read from the PDF's vector graphics where possible
   (`pdftocairo -svg -f N -l N`, parsed by a script that maps path coordinates to the

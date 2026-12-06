@@ -47,7 +47,7 @@ ENGINE_DIR = os.path.normpath(os.path.join(
 ENGINE = os.path.join(ENGINE_DIR, "ai_sweep.py")
 sys.path.insert(0, ENGINE_DIR)
 
-from ai_sweep import internal_lines, load_keeps, kept_keep  # noqa: E402
+from ai_sweep import internal_lines, load_keeps, kept_keep, keeps_path  # noqa: E402
 
 SKIP_FIELDS = ("severity-reason|severity|category|evidence|sources|paper|verdict|status|date|"
                "product|statistical-product|verification|depth|data-mode|change|clarification|"
@@ -165,6 +165,25 @@ def norm_excerpt(s):
     return norm_line(s)[:150]
 
 
+MANUAL_GATE = re.compile(
+    r"(?im)^[ \t>*_`-]*gate[*_`]*[ \t]*:[ \t]*manual pass\b.*?sha256:[ \t`]*([0-9a-f]{12,64})\b")
+NO_SCANNER = "INCOMPLETE: the register layer never ran"
+ENGINE_CLEAN = "sweep clean"
+
+
+def manual_pass_recorded(target):
+    """True when <stem>.keeps.md records the manual register pass on this revision of the
+    ledger: `gate: manual pass — <date> — sha256:<first 12 or more of the ledger's hash>`."""
+    path = keeps_path(target)
+    if not os.path.exists(path):
+        return False
+    import hashlib
+    with open(target, "rb") as fh:
+        sha = hashlib.sha256(fh.read()).hexdigest()
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        return any(sha.startswith(m.group(1).lower()) for m in MANUAL_GATE.finditer(fh.read()))
+
+
 TAKES_VALUE = {"--scan-dir", "--questions", "--skip-fields", "--plumb",
                "--threshold", "--watch", "--chunk-chars", "--overlap",
                "--timeout", "--retries"}
@@ -181,12 +200,22 @@ def main():
         if not argv[i].startswith("-"):
             target = argv[i]
         i += 1
-    rc = subprocess.call(
+    proc = subprocess.run(
         [sys.executable, ENGINE,
          "--questions", os.path.join(HERE, "style-questions.json"),
          "--skip-fields", SKIP_FIELDS,
          "--no-plumbing"]
-        + argv)
+        + argv, stdout=subprocess.PIPE, universal_newlines=True)
+    sys.stdout.write(proc.stdout)
+    sys.stdout.flush()
+    rc = proc.returncode
+    # Without a passage scanner the engine can only exit INCOMPLETE. Where nothing else
+    # failed and the manual pass is recorded on this revision, the gate has passed.
+    if rc != 0 and target and NO_SCANNER in proc.stdout and ENGINE_CLEAN in proc.stdout \
+            and manual_pass_recorded(target):
+        print("\nregister layer: the manual pass is recorded for this ledger revision "
+              f"({os.path.basename(keeps_path(target))}).")
+        rc = 0
     flags = []
     if target:
         for lo, excerpt, full in verif_flags(target):

@@ -189,7 +189,7 @@ def main(argv=None):
         print(f"FAIL {f}")
     print(f"{'FAIL' if fails else 'PASS'}: {len(obligations)} declared findings, "
           f"{len(led['issues'])} issues, {len(syn['questions'])} questions; "
-          f"ledger sha256:{led['sha256'][:12]}")
+          f"form {n} words of about {limit}; ledger sha256:{led['sha256'][:12]}")
     return 1 if fails else 0
 
 

@@ -70,7 +70,32 @@ def size_class(root):
 
 
 def word_count(text):
-    return len(re.findall(r"\S+", text or ""))
+    """Words as every length limit counts them: whitespace-separated tokens that carry
+    a letter or a digit (a table's pipes and rules, a dash or an arrow are no words)."""
+    return sum(1 for t in re.findall(r"\S+", text or "") if re.search(r"\w", t))
+
+
+def limit_kind(rel):
+    """The length limit a text of the job falls under, by its path; None for a file that
+    has none. The chain map's count leaves its tables out (`prose`)."""
+    rel = rel.replace("\\", "/")
+    name = os.path.basename(rel)
+    if rel == "SYNTHESIS.md":
+        return "synthesis"
+    if name == "chain-map.md":
+        return "chain map"
+    if name.endswith("-REPORT.md") or "-REPORT-" in name:
+        if rel.startswith("analysis/"):
+            return "module report"
+        return "challenge report" if name.startswith("challenge-REPORT") else "stage report"
+    return None
+
+
+def prose(text):
+    """Markdown text without the lines of its pipe tables: what a word limit counts
+    where the text must carry a table (a table's rows hold paths and IDs, not prose)."""
+    return "\n".join(line for line in (text or "").splitlines()
+                     if not line.strip().startswith("|"))
 
 
 def is_placeholder(value):

@@ -51,13 +51,16 @@ load-bearing number has a closed form; name them.
   reach it nor to miss it.
 - **Grid search.** "The smallest grid value reaching 80% power" selects on noise: with
   2,000 replicates, a grid point whose true power is 79.0% passes 80% with probability
-  about 14%, and among several grid points just below the target the chance that one
-  of them passes is correspondingly larger. Fit a smooth power curve over the grid
+  about 14%, and among several grid points just below the target the chance that one of
+  them passes is correspondingly larger. Fit a smooth power curve over the grid
   (`power_curve_crossing()` in `../../assets/recompute.R`: a logistic or probit
-  regression of the rejections on log N, over a window around the crossing when the
-  curve is not logistic over the whole grid), read the N at which the fitted power
-  crosses the target, and compare with the product's N; run more replicates near the
-  crossing where the two differ by more than the grid step. Fit the raw simulated
+  regression of the rejections on log N), read the N at which the fitted power crosses
+  the target, with the standard error and 95% interval the helper returns, and compare
+  with the product's N: an N inside that interval is shown neither to reach the target
+  nor to miss it. Where the helper warns that the curve fits the grid poorly, refit over
+  a window around the crossing, the widest of at least five grid points at which it no
+  longer warns, and report the window. Run more replicates near the crossing where the
+  product's N and the crossing differ by more than the grid step. Fit the raw simulated
   power at each grid point: a curve the product made monotone for display (a running
   maximum, `cummax()`) is not the simulated power, biases a fit towards smaller N, and
   is itself a finding where the text or a table reads values off it.
@@ -72,16 +75,17 @@ load-bearing number has a closed form; name them.
   made them in the job, run with the settings the text states (replicates, grid,
   inputs): a saved result with no generating code, or made with other settings, is
   *unverifiable as delivered* or a finding.
-- **Runtime.** Run the product's simulation first at a reduced replicate count (enough
-  to see the code path work and the curve's shape), then, where a printed number is
-  compared, at the delivered count in the background with start and end markers.
-  Record both, and never compare a reduced-count number with a printed number as if it
-  were a reproduction.
+- **Runtime.** A simulation whose delivered count finishes within the time one
+  computation may take (`../../SKILL.md`, Agents and cost) runs once, at that count. A
+  longer one runs first at a reduced replicate count (enough to see the code path work
+  and the curve's shape), then, where a printed number is compared, at the delivered
+  count in the background with start and end markers. Record both, and never compare a
+  reduced-count number with a printed number as if it were a reproduction.
 
 ## Report back
 
 Lead with whether the mechanism reproduces the stated planning values, whether the
 analysis is the planned one, and how the product's N compares with the N from a fitted
-power curve with its Monte Carlo error. Account for coverage: what ran, at how many
+power curve and its 95% interval. Account for coverage: what ran, at how many
 replicates, under which seed, and what was blocked. Put the mechanism mismatches and
 the MCSE-qualified numbers under `## Leads for later stages` for `statements`.

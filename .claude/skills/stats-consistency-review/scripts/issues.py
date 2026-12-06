@@ -234,8 +234,9 @@ def read_synthesis(path):
 
 
 # Proportion, kept in step with stats-review/scripts/jobfiles.py: a product of at most
-# SHORT_PAGES rendered pages is short. FORM_WORDS limits the words of ISSUES.md's
-# general comments, issues and answers; the gate fails above TOLERANCE times it.
+# SHORT_PAGES rendered pages is short. FORM_WORDS limits the words of the review's own
+# text in the form (general comments, issue titles and bodies, answers); the gate fails
+# above TOLERANCE times it.
 SHORT_PAGES = 10
 TOLERANCE = 1.25
 FORM_WORDS = {"short": 1000, "long": 3000}
@@ -254,18 +255,21 @@ def size_class(root):
 
 
 def form_words(led):
-    secs = led["sections"]
-    body = "\n".join(secs.get(k, "") if isinstance(secs.get(k, ""), str)
-                     else "\n".join(secs.get(k, []))
-                     for k in ("general comments", "issues", "answers to the assignment"))
-    return len(re.findall(r"\S+", body))
+    """Words of the review's own text as the form prints it: the general comments, each
+    issue's title and body, each answer. Field lines (paths and labels, most of which
+    never render) and the assignment's questions are not counted."""
+    general = led["sections"].get("general comments", "")
+    parts = [general if isinstance(general, str) else "\n".join(general)]
+    parts += [i["title"] + "\n" + i["body"] for i in led["issues"]]
+    parts += [a["answer"] for a in led["answers"]]
+    return sum(1 for t in re.findall(r"\S+", "\n".join(parts)) if re.search(r"\w", t))
 
 
 # Evidence links. A file in an issue's `sources:` is linked from the form when it exists
 # in the job and would be committed with it: never a copy of the product, its documents,
 # literature or data (kept in step with stats-review/assets/job-gitignore).
 NEVER_LINKED = ("01_product/", "02_governing/", "03_previous/", "04_data/", "05_synthetic/",
-                "lit/", "work/synthetic/", "review/extracts/")
+                "lit/", "work/synthetic/", "work/pages/", "review/extracts/")
 COPY_EXTENSIONS = (".qmd", ".pdf", ".docx", ".html")
 DATA_EXTENSIONS = (".sas7bdat", ".sav", ".dta", ".xpt", ".parquet", ".feather", ".rds",
                    ".rda", ".rdata", ".xls", ".xlsx")
@@ -298,16 +302,35 @@ DECISIONS = ("kept", "edited", "dropped")
 DISP_LINE = re.compile(r"^-\s+(Major|Minor)\s+(\d+)\s*:\s*([A-Za-z]+)\s*(?:[—–-]+\s*(.*?))?\s*$")
 
 
+DISP_HEAD = ("For the reviewer: after each label write `kept`, `edited` or `dropped`; after",
+             "`edited` or `dropped`, a dash and the reason. Then run `check_dispositions.py`",
+             "on this file. Your decisions show how far the draft could be used.")
+
+
 def dispositions_template(led):
     product = led["meta"].get("product") or "statistical product"
-    out = [f"# Dispositions: {product}", "",
-           "For the reviewer: after each label write `kept`, `edited` or `dropped`; after",
-           "`edited` or `dropped`, a dash and the reason. Then run `check_dispositions.py`",
-           "on this file. Your decisions show how far the draft could be used.", "",
-           "reviewer:", "date:", ""]
-    for lab, i in zip(form_labels(led["issues"]), led["issues"]):
+    out = [f"# Dispositions: {product}", "", *DISP_HEAD, "", "reviewer:", "date:", ""]
+    for lab, i in form_order(led["issues"]):
         out += [f"- {lab}: undecided", f"  {i['title']}"]
     return "\n".join(out) + "\n"
+
+
+def dispositions_untouched(path):
+    """True while the file still is what a render wrote: every issue `undecided`, no
+    reviewer and no date, no line of the reviewer's own. Such a file follows the ledger
+    at the next render; one the reviewer has written in is never overwritten."""
+    lines = read_text(path).split("\n")
+    if not lines[0].startswith("# Dispositions:") or tuple(lines[2:5]) != DISP_HEAD:
+        return False
+    for line in lines[5:]:
+        if not line.strip() or line.startswith((" ", "\t")):
+            continue
+        if re.match(r"^(reviewer|date)\s*:\s*$", line):
+            continue
+        m = DISP_LINE.match(line)
+        if not m or m.group(3).lower() != "undecided" or (m.group(4) or "").strip():
+            return False
+    return True
 
 
 def read_dispositions(path):
@@ -340,6 +363,14 @@ def form_labels(issues):
         seen[sev] = seen.get(sev, 0) + 1
         labels.append(f"{sev} {seen[sev]}")
     return labels
+
+
+def form_order(issues):
+    """[(label, issue)] in the order the form lists them: Major, then Minor, then any
+    other, each in ledger order. Lists that carry the form's labels follow it."""
+    rank = {"Major": 0, "Minor": 1}
+    pairs = list(zip(form_labels(issues), issues))
+    return sorted(pairs, key=lambda p: rank.get(p[0].split(" ")[0], 2))
 
 
 def default_severity(rows):

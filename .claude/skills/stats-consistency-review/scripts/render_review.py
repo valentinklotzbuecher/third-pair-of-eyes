@@ -125,8 +125,8 @@ def build_markdown(led, final, problems, root=None):
     nc = secs.get("not checked", "").strip()
     if nc:
         out += ["### What this review could not check", "", nc, ""]
-    ev = [(lab, iss.evidence(root, i)) for lab, i in zip(iss.form_labels(led["issues"]),
-                                                         led["issues"])] if root else []
+    ev = [(lab, iss.evidence(root, i)) for lab, i in iss.form_order(led["issues"])] \
+        if root else []
     if any(files for _, files in ev):
         out += ["## Evidence behind each issue", "",
                 "The scripts, logs and tables each issue rests on, relative to this folder.", ""]
@@ -142,9 +142,9 @@ def build_markdown(led, final, problems, root=None):
 
 
 def data_mode_words(mode):
-    return {"none": "not shared with the AI agent",
-            "synthetic": "not shared; code run on synthetic data",
-            "shared": "shared under the recorded clearance"}.get((mode or "").strip().lower(), mode)
+    return {"none": "none read by the AI agent",
+            "synthetic": "none read; code run on synthetic data",
+            "shared": "read under the recorded clearance"}.get((mode or "").strip().lower(), mode)
 
 
 # ---- Markdown to HTML ------------------------------------------------------------------
@@ -174,13 +174,21 @@ def inline(s):
                   lambda m: f"<code>{html.escape(spans[int(m.group(1))], quote=False)}</code>", s)
 
 
+BUILD_LINE = re.compile(r"(?m)^<!-- stats-consistency-review build: .*? -->[ \t]*\n?")
+
+
 def md_to_html(md):
+    # The build line is the form's own comment and never prints. mistune escapes raw
+    # HTML (as it must for a ledger's text), so it is set aside and appended as written.
+    build = BUILD_LINE.findall(md)
+    md = BUILD_LINE.sub("", md)
     try:
         import mistune  # type: ignore
         render = mistune.create_markdown(plugins=["table", "task_lists"])
-        return render(md)
+        body = render(md)
     except Exception:  # noqa: BLE001 — fall back to the built-in converter
-        return simple_md(md)
+        body = simple_md(md)
+    return body + "".join(b.strip() + "\n" for b in build)
 
 
 def simple_md(md):
@@ -375,10 +383,16 @@ def org_inline(s):
     return re.sub(r"`([^`]+)`", r"~\1~", s).replace(ESCAPED_STAR, "*")
 
 
-def build_org(led, root=None):
-    """The review template's org layout: *** CONSISTENCY REVIEW, **** Assignment, …"""
+def build_org(led, root=None, final=False, problems=()):
+    """The review template's org layout: *** CONSISTENCY REVIEW, **** Assignment, …
+    A preview says so under the heading; the build line closes the file as an org
+    comment, so a final form opens exactly as the template does."""
     secs = led["sections"]
-    out = ["*** CONSISTENCY REVIEW", "**** Assignment"]
+    out = ["*** CONSISTENCY REVIEW"]
+    if not final:
+        why = "; ".join(problems) if problems else "rendered without --finalize"
+        out.append(f"Preview, not final: {why}.")
+    out += ["**** Assignment"]
     out += [org_inline(ln) for ln in secs.get("assignment", "").strip().split("\n")]
     out += ["**** Review", "***** Decision"]
     for ticked, label in iss.decision(led["issues"], led["answers"]):
@@ -402,13 +416,14 @@ def build_org(led, root=None):
     if nc:
         out += ["***** Not checked by the AI review"] + [org_inline(ln) for ln in nc.split("\n")]
     if root:
-        ev = [(lab, iss.evidence(root, i)) for lab, i in zip(iss.form_labels(led["issues"]),
-                                                             led["issues"])]
+        ev = [(lab, iss.evidence(root, i)) for lab, i in iss.form_order(led["issues"])]
         if any(files for _, files in ev):
             out.append("***** Evidence behind each issue")
             for lab, files in ev:
                 if files:
                     out.append(f"- {lab}: " + " · ".join(f"[[file:{f}][{f}]]" for f in files))
+    out.append(f"# stats-consistency-review build: ledger={os.path.basename(led['path'])} "
+               f"sha256={led['sha256']} final={'yes' if final else 'no'}")
     return "\n".join(out) + "\n"
 
 
@@ -426,8 +441,9 @@ and does not replace it: you decide what goes into the form, and you sign it.
 - **Check a claim** through the links under "Evidence behind each issue" at the end of
   the form: the scripts, logs and tables behind each number.
 - **Record your decision** on every issue in `DISPOSITIONS.md` (kept, edited or dropped,
-  with a reason), then run
-  `python3 <stats-consistency-review skill>/scripts/check_dispositions.py DISPOSITIONS.md`.
+  with a reason), then have the file checked: ask Claude Code in this folder to "check my
+  dispositions" (it runs `scripts/check_dispositions.py` of the stats-consistency-review
+  skill on the file).
 - **Ask questions** by opening Claude Code in this folder with the review skills
   available: "Walk me through Major 1", "Re-run the sample size with a correlation of
   0.6". It answers from the evidence, re-runs in `work/followup/`, records the decisions
@@ -633,10 +649,10 @@ def main(argv=None):
     written = [stem + ".md", stem + ".html"]
     if a.org:
         with open(stem + ".org", "w", encoding="utf-8") as fh:
-            fh.write(build_org(led, root))
+            fh.write(build_org(led, root, final, problems))
         written.append(stem + ".org")
     disp = os.path.join(root, "DISPOSITIONS.md")
-    if os.path.exists(disp):
+    if os.path.exists(disp) and not iss.dispositions_untouched(disp):
         print("DISPOSITIONS.md exists: left unchanged (the reviewer's decisions)")
     else:
         with open(disp, "w", encoding="utf-8") as fh:

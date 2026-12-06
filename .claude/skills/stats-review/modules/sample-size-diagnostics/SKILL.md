@@ -59,7 +59,11 @@ product. `NOT_APPLICABLE` when the product states none.
     or time frame, and the product does not say how it was adapted;
   - `UNANCHORED`: no source; or the source does not contain the value;
   - `CONVENIENCE`: chosen to make the calculation work (a round effect size with no
-    clinical or empirical anchor, a correlation "assumed modest").
+    clinical or empirical anchor, a correlation "assumed modest");
+  - `unverified-here`: the product cites a source and the review could not obtain it
+    (`source_checked` says why): a limit on the review, never a finding, and never
+    `SOURCED`, which needs the source read. `effect_on_N` is still filled: the reader
+    must see what rests on a value nobody checked.
   The target effect is graded twice: is it plausible (the evidence for an effect of
   that size) and is it important (a minimal clinically important difference or a
   stated rationale; DELTA² guidance, Cook et al. 2018, `../../references/clinical-guidelines.md`).
@@ -85,13 +89,14 @@ product. `NOT_APPLICABLE` when the product states none.
   dichotomises) is a finding. A simulated power should simulate the planned analysis,
   or say why a simpler one approximates it and in which direction.
 - **Dropout and non-evaluable allowance.** The usual convention is N_randomised =
-  N_evaluable / (1 − d). N × (1 + d) under-inflates (for d = 0.10: 1.10 versus 1.111),
-  a finding unless the product states it. Check that the allowance matches the
-  estimand: under a treatment-policy strategy with missing outcomes imputed or modelled,
-  inflating N treats dropout as loss of information, and the analysis must match that
-  assumption (`../missing-data-diagnostics/`). Check where rounding happens (per arm,
-  total, to the block size, to a multiple of 10) and that the final N is what the
-  rounding gives.
+  N_evaluable / (1 − d). N × (1 + d) under-inflates (for d = 0.10: 1.10 versus 1.111), a
+  finding unless the product states the loss the randomised N then covers (9.1% at
+  1.10); printing the multiplication does not state it. Check that the allowance matches
+  the estimand: under a treatment-policy strategy with missing outcomes imputed or
+  modelled, inflating N treats dropout as loss of information, and the analysis must
+  match that assumption (`../missing-data-diagnostics/`). Check where rounding happens
+  (per arm, total, to the block size, to a multiple of 10) and that the final N is what
+  the rounding gives.
 - **Design-specific inputs.**
   - *Time-to-event*: power comes from events; check the number of events, the event
     probability under accrual and follow-up, censoring and dropout timing, and the
@@ -129,7 +134,8 @@ Lead with what each check found and what it costs the statements: the recomputed
 against the printed one; the inputs graded `UNANCHORED`, `CONVENIENCE`, `CONTESTED` or
 `TRANSPORTED` and how far each moves N; the mismatch, if any, between the calculation
 and the planned analysis. Account for coverage: what you ran, what was
-`NOT_APPLICABLE` and why, what was blocked. Put every assumption with its warrant and
-its effect on N under `## Leads for later stages` for `statements`: the warrant of the
-planning values is what decides whether the primary sample-size statement holds,
-holds only in a narrower scenario, or is not established.
+`NOT_APPLICABLE` and why, what was blocked. Under `## Leads for later stages` name,
+for `statements`, each planning value that is not `SOURCED` and the one that moves N
+most, with its warrant and its effect on N; the ledger carries the rest. The warrant
+of the planning values is what decides whether the primary sample-size statement
+holds, holds only in a narrower scenario, or is not established.

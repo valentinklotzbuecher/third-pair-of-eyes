@@ -8,6 +8,7 @@
 02_governing/
 03_previous/
 review/extracts/
+work/pages/
 work/pkg/**/*.qmd
 work/pkg/**/*.pdf
 work/pkg/**/*.docx

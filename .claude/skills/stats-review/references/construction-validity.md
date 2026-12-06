@@ -86,10 +86,14 @@ directions. They never soften a verified error.
   protocol, complete cases, an as-treated set). `stacked`: more than one choice changed
   at once. `subset`: a subgroup defined by a baseline characteristic (a sex, an age
   band, a centre, a stratum). `external`: a value or data the product does not cite.
-  Only a correction counts whatever its precision: the corrected number replaces the
-  product's. Every other class is a test and must be able to count (`../SKILL.md`, the
-  rule on checks that count): at least as defensible as the product's choice, and able
-  to come out either way.
+  Where the printed specification and the delivered code differ, the code as delivered
+  is the `baseline` (it made the printed numbers) and the calculation as the text
+  specifies it is a `correction`. A change made on a correction is a `single_change`
+  whose reference is the corrected calculation, named in `notes`, and no stack. Only a
+  correction counts whatever its precision: the corrected number replaces the product's.
+  Every other class is a test and must be able to count (`../SKILL.md`, the rule on
+  checks that count): at least as defensible as the product's choice, and able to come
+  out either way.
 - **One change at a time.** A `stacked` variant cited for or against a statement names
   its parents in `stacked_from`, each making one of its changes alone (`single_change`,
   `subset`, `external` or `correction`), each run and reported beside it. A "worst case"

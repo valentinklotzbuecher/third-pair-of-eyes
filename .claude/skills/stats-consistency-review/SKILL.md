@@ -65,12 +65,18 @@ skill's directory.
      Three to eight sentences; no hedging beyond what the evidence carries.
    - **Proportion.** The general comments, issues and answers stay within the form's
      length: at most about 1,000 words for a product of at most 10 rendered pages,
-     3,000 for a longer one; the coverage gate fails above 1.25 times it. The numbers
-     a colleague needs to act go in the issue; the rest stays in `SYNTHESIS.md`.
+     3,000 for a longer one, counted over the review's own text (the general comments,
+     each issue's title and body, each answer; not the field lines or the questions).
+     The coverage gate prints the count and fails above 1.25 times the limit. The
+     numbers a colleague needs to act go in the issue; the rest stays in `SYNTHESIS.md`.
+   - **Assignment**: the product's name, the questions verbatim, and the documents the
+     product depends on, each named as a document (kind, version, whether it was
+     provided), never as a path in the job.
    - **Severity**: the default below, or a departure with `severity-reason:`.
      **change**: from the mapped findings' `where:` (`text`, `code`, `text and code`;
-     `none` only for a pure question). **clarification: yes** when a mapped finding's
-     `where:` is `unresolved` or the fix needs the author's decision.
+     `none` only for a pure question; a finding whose `where:` is `unresolved` gives
+     `text and code`, since either may have to change). **clarification: yes** when a
+     mapped finding's `where:` is `unresolved` or the fix needs the author's decision.
    - **General comments**: two to six sentences. First what the product establishes,
      with its main numbers, following the synthesis's bottom line ("the sample size of
      270 is reproduced by an independent calculation"); then the highest-priority
@@ -87,7 +93,8 @@ skill's directory.
      ("Patient data were not shared, so the printed results tables were checked for
      internal consistency only."), never as faults of the product.
    - **Anchors** (optional): `anchor: 01_product/<file>.qmd:<line>` where a REVIEW
-     comment in the source would help the author find the spot.
+     comment in the source would help the author find the spot; several anchors are
+     separated by semicolons.
 2. **Fact gate.** `python3 scripts/check_facts.py ISSUES.md`: every quoted span must
    be found in a primary source (the product, governing documents, extracts, cited
    works; never the review's own prose) and every number in the job's corpus. A quote
@@ -95,7 +102,11 @@ skill's directory.
    The judgment pass then confirms per hit that each number is the same quantity (N
    evaluable against N randomised, % against percentage points, months against days),
    and records `gate: <context> — <date> — sha256:<first 12 of ISSUES.md>` in
-   `ISSUES.facts.md`. Re-run until it exits 0.
+   `ISSUES.facts.md` (`<context>` as in the verify pass: who made the pass). The sweep
+   lists each number's hits with primary sources first, then the review's logs and
+   ledgers, then the review's own text, and says where a number stands only in that
+   text: the pass then names the source or log line that carries it. Re-run until it
+   exits 0.
 3. **Coverage gate.** Write `ISSUES.coverage.md`: one line per declared finding of the
    synthesis, its ID in backticks: `` `F3` → issue 2 ("title words") ``,
    `` `G1` → issues 1, 3 ``, `` `ST04` → issue 2 ``, `` `F7` → not checked ``,
@@ -109,32 +120,38 @@ skill's directory.
    the issue list: an issue reports what is wrong, never what checked out. Without a
    passage scanner (`PASSAGE_SCANNER` unset) the register layer is a manual pass over
    the whole ledger, recorded in `ISSUES.keeps.md` as
-   `gate: manual pass — <date> — sha256:<first 12>`. In the same pass, read for the
+   `gate: manual pass — <date> — sha256:<first 12>`; with that record on the current
+   revision and no tell left, the script exits 0. In the same pass, read for the
    colleague register: no motive or blame ("the author ignored"), no sarcasm, no
    absolute language the evidence does not carry ("clearly wrong"), and every issue
    has a concrete fix. Rewrites change wording only, never a finding, a number or a
    severity.
 5. **Render a preview.** `python3 scripts/render_review.py ISSUES.md --org` writes the
-   form, marked as a preview, and lists on `RENDER` lines what would print wrongly: an
-   internal field left in a body, markup that does not render, a title or a question
-   that the form's bold or italic type garbles, an asterisk between letters or digits
-   (`arm*visit`; set such a term in a code span, or write a literal asterisk as
+   form, each file marked as a preview, and lists on `RENDER` lines what would print
+   wrongly: an internal field left in a body, markup that does not render, a title or a
+   question that the form's bold or italic type garbles, an asterisk between letters or
+   digits (`arm*visit`; set such a term in a code span, or write a literal asterisk as
    `\*`). Fix those in the ledger; a changed ledger is a new revision, and the gates
    recorded on the old one are run again.
 6. **Annotate** (when issues carry anchors): `python3 scripts/annotate_source.py
    ISSUES.md` writes `work/annotated/<file>.REVIEW.qmd`; the delivered source is never
    edited.
 7. **Verify the preview**, in a fresh context where the harness allows: open
-   `CONSISTENCY_REVIEW.html` and check that the Decision boxes follow from the issues,
-   that every issue has a location and a fix, that the general comments carry the
-   synthesis's bottom line, that every question is answered as asked, and that no
-   rendered sentence's subject is the review's own activity. The evidence appendix
-   lists paths by design; it is the only place the form shows them. Save the record as
-   `work/digest/verify-pass.md`, ending with `gate: <fresh-context | operator |
-   in-context> — <date> — sha256:<first 12 of ISSUES.md>`. A different bottom line
-   is an `ERRATA.md` item for the verdict stage, never a reorder. Every edit a gate or
-   this pass requires is made in the ledger, and the gates and the preview run again
-   on the new revision; no fix is left undone to keep a gate line valid.
+   `CONSISTENCY_REVIEW.html` and check that the Decision boxes follow from the issues
+   (a Minor or Major issue ticks the changes of its severity in the text, in the R
+   programming or in both, by its `change:`; `clarification: yes`, or a question that
+   cannot be answered from the materials, ticks the clarifications; minor and major
+   may both be ticked), that every issue has a location and a fix, that each fix says
+   what the `fix:` lines of its findings say, no narrower and no wider, that the
+   general comments carry the synthesis's bottom line, that every question is answered
+   as asked, and that no rendered sentence's subject is the review's own activity.
+   Paths appear in the evidence appendix and, as `file.qmd:line`, in locations, and
+   nowhere else. Save the record as `work/digest/verify-pass.md`: per check, what was
+   read and what was found, ending with `gate: <fresh-context | operator | in-context>
+   — <date> — sha256:<first 12 of ISSUES.md>`. A different bottom line is an
+   `ERRATA.md` item for the verdict stage, never a reorder. Every edit a gate or this
+   pass requires is made in the ledger, and the gates and the preview run again on the
+   new revision; no fix is left undone to keep a gate line valid.
 8. **Finalise.** `python3 scripts/render_review.py ISSUES.md --org --finalize` writes
    the final form. It refuses unless the ledger's status is `COMPLETE`, the fact and
    coverage gates and the verify pass were recorded on this exact ledger revision,
@@ -142,8 +159,9 @@ skill's directory.
    open and finding-bearing and (at depth `full`) the handoff manifest's inputs are
    unchanged. The pass that verified may run it: it changes nothing in the ledger.
 9. **Hand off.** The render writes `REVIEWER.md` (where the reviewer starts),
-   `DISPOSITIONS.md` once (one line per issue for the reviewer's decision; never
-   overwritten), and ends the form with "Evidence behind each issue": per issue, links
+   `DISPOSITIONS.md` (one line per issue for the reviewer's decision; it follows the
+   ledger at each render until the reviewer writes in it, and is never overwritten
+   after), and ends the form with "Evidence behind each issue": per issue, links
    to the files in its `sources:` that exist in the job and are committed with it, never
    a copy of the product, its documents, literature or data. Tell the operator where
    the job folder is; in the product's repository it is committed there (`stats-review`,
@@ -238,9 +256,14 @@ status: answered | partly answered | cannot be answered from the materials
 ```
 
 `location:` renders; `severity-reason:`, `evidence:`, `anchor:` and `sources:` never do.
-Issues are numbered in reading order: the issue carrying the finding that leads the
-bottom line first, then issues a later one rests on before that one, then the
-product's own order. The renderer splits them into Major and Minor.
+`evidence:` grades the support behind the issue: `established` (read in print,
+recomputed or reproduced), `strong` (several independent checks agree), `plausible`
+(inferred from what was checked, not tested directly), `unresolved` (could not be
+tested). Issues are numbered in reading order: the issue carrying the finding that
+leads the bottom line first, then issues a later one rests on before that one, then
+the product's own order. The renderer splits them into Major and Minor and numbers
+each list from 1, so a body that refers to another issue names its title, never a
+ledger number.
 
 ## Errata
 

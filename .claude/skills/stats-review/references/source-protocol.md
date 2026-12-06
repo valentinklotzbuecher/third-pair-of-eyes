@@ -16,6 +16,8 @@ for planning values, effect sizes and methods. Adapted from the upstream protoco
    Unattended, log the request the operator must make, record the source
    `BLOCKED — operator access`, and continue; rows resting on it stay `INTERIM` until
    the operator answers, then become `unverified-here` if the source stays out of reach.
+   Where the assignment says a source is not provided, no request is logged and the
+   rows resting on it are `unverified-here` at once.
 
 Before a file is filed or logged as obtained, check that it is the document: `pdfinfo`
 reads it, or it starts with `%PDF`. A paywall or login page saved with a `.pdf` suffix

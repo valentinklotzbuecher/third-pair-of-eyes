@@ -26,9 +26,9 @@ several times the length of the product. Version 0.2 added the two-agent `quick`
 and length limits that follow the product's size: its run took 34 minutes from start to
 finished form, $10 at API list prices, with a form of about 1,100 words. Version 0.3
 hands the review to the human reviewer (`REVIEWER.md`, `DISPOSITIONS.md`) and keeps each
-review with its product; it has not yet been run on the demo. A trial on one real SSE
-ran the first two stages. The data modes `synthetic` and `shared` have not yet run on a
-real product.
+review with its product; the run at version 0.5 (below) was the first to write those
+files. A trial on one real SSE ran the first two stages. The data modes `synthetic` and
+`shared` have not yet run on a real product.
 
 Version 0.4 renames the skills, which carried their department's name: `stats-review`,
 `stats-review-audit`, `stats-consistency-review`, `stats-synthetic-data` and the chat
@@ -44,8 +44,16 @@ own sensitivity runs must be able to count: one change at a time, inside the ran
 sources support, and a result that only lost precision is reported as that. A
 statement of no difference is read against an interval and a margin. The challenge
 reads a packet built from the files, figures are checked like tables, and the form is
-verified as a preview before it is finalised. None of this has been run on the demo or
-on a real product yet.
+verified as a preview before it is finalised.
+
+On 6 December 2026 version 0.5.0 ran once on the demo, at depth `quick` with every
+agent at the maximum reasoning effort. The chain map, the two grounds and the verified
+preview ran; the challenge and the audit do not run at that depth. The run took 1.7
+hours of agent time in three agents, $44 at API list prices, and waited three hours in
+the middle for the account's 5-hour usage limit to reset. What it showed to be missing
+in the skills' text and gates is worked into 0.5.0 (rows R036 to R049 of the
+requirement history). The run is not recorded with the demo, so it is not among the
+scored runs above. Nothing of version 0.5 has run on a real product yet.
 
 ## The skills
 
@@ -166,9 +174,12 @@ Claude Code is logged in with the subscription:
 - Usage limits are per session window and per week. Check your usage (`/usage`)
   before a run. On the demo SSE, a `standard` run without modules used about one
   5-hour window of active work on our account; one run started with the weekly window at 97% and
-  then waited four days. Start with room to spare, never run two reviews at once on
-  one account, prefer `quick` for routine SSEs, and resume a stopped run from its
-  `PROGRESS.md` once the limit resets (step 4).
+  then waited four days. A `quick` run with every agent at the maximum reasoning effort,
+  started in a session window that other work had partly used, met the limit in its
+  second agent and went on three hours later. Start with room to spare, never run two
+  reviews at once on one account, prefer `quick` for routine SSEs, set the reasoning
+  effort before the run (the agents take the session's), and resume a stopped run from
+  its `PROGRESS.md` once the limit resets (step 4).
 - Data terms depend on the plan. On personal plans (Pro, Max), whether chats and
   coding sessions may be used for model training is a privacy setting
   ([Anthropic's consumer terms](https://www.anthropic.com/news/updates-to-our-consumer-terms));

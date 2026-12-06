@@ -231,8 +231,9 @@ row_role | variant_class | stacked_from | perturbation_group | notes`.
   tests; say which).
 - `row_role`: `verdict-bearing`; `rebuttal` (a re-run of the product's own number:
   stability of that number, not an independent test); or `harness` (a check on the
-  review's own machinery: a stand-in's validation, a generator gate, whether the
-  product runs as delivered).
+  review's own machinery: a stand-in's validation, the gate of a generator the review
+  built, whether the product runs as delivered). A check of the product's own
+  generator (that it reproduces the stated planning values) is `verdict-bearing`.
 - A run that stops is `BLOCKED` with its error. A check that yields no number still
   gets a results row, with the outcome in `notes` and `estimate` empty.
 - `data_mode`: `none`, `synthetic` or `shared`, the mode the check ran under.
@@ -243,10 +244,14 @@ row_role | variant_class | stacked_from | perturbation_group | notes`.
   separated by semicolons, each a row that makes one of the stack's changes alone
   (`single_change`, `subset`, `external` or `correction`; never `baseline` or another
   `stacked` row). `perturbation_group`: one label on all rows that run the same change
-  across scenarios, outcomes, time points or tables.
+  across scenarios, outcomes, time points or tables; blank where a change is run once.
 
 **Results**, `analysis/code-and-data/results.csv` (schema `../assets/results.csv`):
 every check that produced a number, with the printed value beside it where one exists.
+`spec_id` is the manifest row's `id`; `record_type` says what the row is: `reproduction`
+(the product's own code re-run), `recomputation` (a second method from the printed
+inputs and the sources), `variant` (the calculation with a change) or `check` (a check
+that yields no number).
 
 **The checks.** Where a module fires for a result family, checks 2 to 4 for that
 family are the module's; the stage runs them only for families no module covers, and
@@ -301,15 +306,16 @@ otherwise only as far as reconciling the run with the print needs.
    at `analysis/code-and-data/<module>-REPORT.md` (at most about 600 words). For a long
    product the fired modules run as their own agents, one at a time, after A–D and the
    walk; the stage agent resumes to fold them in, finish its report and run the gate.
-   Each module, in either form, writes its own report, puts its leads under that report's
-   `## Leads for later stages`, keeps scripts and logs in `work/scripts/` and
-   `work/logs/` with names prefixed by the module, and appends its rows to
-   `results.csv` and `battery-manifest.csv` under a file lock
-   (`flock analysis/code-and-data/.ledger.lock -c '<append command>'`), in the stage's
-   column order, with IDs prefixed by the module's report prefix. The shared ledgers
-   are `results.csv`, `battery-manifest.csv`, `spec-map.csv`, `assumption-ledger.csv`
-   and `construction-ledger.md`. Once modules have appended, no builder regenerates a
-   shared ledger from scratch.
+   Each module, in either form, writes its own report, puts its leads under that
+   report's `## Leads for later stages`, keeps scripts and logs in `work/scripts/` and
+   `work/logs/` with names prefixed by the module, and appends its rows to `results.csv`
+   and `battery-manifest.csv` under a file lock (`flock
+   analysis/code-and-data/.ledger.lock -c '<append command>'`), in the stage's column
+   order, with IDs of the module's report prefix, a hyphen and a number (`SS-01`; a bare
+   `SS1` is a finding's ID). The shared ledgers are `results.csv`,
+   `battery-manifest.csv`, `spec-map.csv`, `assumption-ledger.csv` and
+   `construction-ledger.md`. Once modules have appended, no builder regenerates a shared
+   ledger from scratch.
 
    Simulation and resampling loops follow `../references/simulation-harness.md`.
 6. **Account for survival**: name each surviving check's role beside the statement it

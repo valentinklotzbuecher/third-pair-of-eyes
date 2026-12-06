@@ -11,7 +11,7 @@ claim-test matrix.
 | role | calculation input, calculation, specification, result, interpretation, design validity, framing |
 | evidence | the exact script and log, recomputation, specification-map row, or printed location |
 | source | the cited work and page, for planning values and external claims |
-| independence | independent, partly independent, dependent, unknown (`literature-protocol.md`) |
+| independence | independent, partly independent, dependent, unknown: for a source, `literature-protocol.md`; for a check the review ran, independent where its inputs and method come from the print and the sources, dependent where it re-runs the product's code or reuses the product's inputs |
 | result | supports, contradicts, qualifies, not addressed, blocked, unverified-here |
 | effect on statement | the clause retained, narrowed, replaced or removed |
 | status / defence | the ledger status (settled, INTERIM, untested, unverifiable, unverified-here); the strongest defence and whether it was tested |

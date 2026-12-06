@@ -62,6 +62,15 @@ READ_CALL = re.compile(
 STRING_ARG = re.compile(r"""["']([^"']+)["']""")
 
 
+# Files the review and its later stages write at the job root: never the operator's to
+# move into the packet layout.
+REVIEW_ROOT_FILES = (".gitignore", "AGENTS.md", "PROGRESS.md", "SYNTHESIS.md", "ISSUES.md",
+                     "CONSISTENCY_REVIEW.md", "CONSISTENCY_REVIEW.html", "REVIEWER.md",
+                     "DISPOSITIONS.md", "ERRATA.md", "CHANGELOG.md", "HANDOFF.md",
+                     "HANDOFF.manifest.json", "coverage.csv", "coverage-na.csv",
+                     "spec-drift.csv")
+
+
 def suite_version():
     try:
         text = open(SUITE_VERSION_FILE, encoding="utf-8").read()
@@ -349,10 +358,7 @@ def main(argv=None):
 
     unplaced = [i["path"] for i in inventory
                 if os.sep not in i["path"] and not i["path"].startswith("00_")
-                and i["path"] not in ("AGENTS.md", "PROGRESS.md", "SYNTHESIS.md",
-                                      "ISSUES.md", "CONSISTENCY_REVIEW.md",
-                                      "CONSISTENCY_REVIEW.html", "CHANGELOG.md",
-                                      "HANDOFF.md", "HANDOFF.manifest.json")
+                and i["path"] not in REVIEW_ROOT_FILES
                 and not i["path"].startswith(("ISSUES.", "CONSISTENCY_REVIEW"))]
     if unplaced:
         warnings.append("Files at the job root to move into the packet layout: "
