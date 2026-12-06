@@ -17,27 +17,40 @@ work, neither chooses nor summarises it. It writes
    lines. Reports read: the document, code-and-data and statements reports, and every
    module report that is not a `NOT_APPLICABLE` stub. The text stays in the reports.
 5. Every check in the manifest (`analysis/code-and-data/battery-manifest.csv`) with
-   its result from `results.csv`: what the review ran, built or could not run.
-6. The variants the review built (`variant_class` single_change, stacked, subset or
-   external): each beside the baseline of its family, a stack beside its single
-   changes, and every perturbation group with all its rows.
+   its result from `results.csv`: what the review ran, built or could not run. Then
+   the review's other ledgers under `analysis/` (arithmetic checks, consistency
+   matrix, sensitivity statements, specification map and the like), each by path
+   with its rows counted by result.
+6. The variants the review built (`variant_class` correction, single_change, stacked,
+   subset or external): each beside the baseline of its family, a stack beside its
+   single changes, and every perturbation group with all its rows. A variant is set
+   beside the baseline only where a quantity label stands once in the results of
+   each and the numbers are finite.
 
 The packet states facts and paths and rates nothing. Its header carries the counts,
-from which challenge groups are sized, and a hash of the ledger, which the job gate
-compares with the ledger as it stands.
+from which challenge groups are sized, and a hash of the ledger as it stood. The job
+gate reads the rows of section 1 and compares them with the ledger as it stands.
 
 Usage:
-    python3 build_challenge_packet.py [--root <job root>] [--rows ST01,ST02,...]
-        [--out work/challenge/evidence-under-test.md]
+    python3 build_challenge_packet.py [--root <job root>]
+        [--rows ST01,ST02,... --group <label>] [--out <path>]
 
-Exit 1 when the statement ledger is missing or has no rows, or a requested row is not
-in it: there is nothing to challenge, and a packet without it would look complete.
-Standard library only; it opens the review's own ledgers and reports and no data file.
+Without `--rows` the packet holds every ledger row and goes to
+`work/challenge/evidence-under-test.md`. For one group of rows, `--rows` with
+`--group <label>` writes `work/challenge/evidence-under-test-<label>.md` beside it;
+the job gate reads every `work/challenge/evidence-under-test*.md`.
+
+Exit 1 when the statement ledger is missing or has no rows, a requested row is not in
+it, or `--rows` comes without `--group` or `--out`: there is nothing to challenge, a
+packet without the ledger would look complete, and one group's rows would overwrite
+the packet of all. Standard library only; it opens the review's own ledgers and
+reports and no data file.
 """
 import argparse
 import csv
 import hashlib
 import io
+import math
 import os
 import re
 import sys
@@ -56,14 +69,10 @@ MANIFEST = "analysis/code-and-data/battery-manifest.csv"
 RESULTS = "analysis/code-and-data/results.csv"
 OUT = "work/challenge/evidence-under-test.md"
 
-NA_STUB = re.compile(r"(?m)^[ \t>#*_`]*Status[*_`]*[ \t]*:[ \t*_`]*NOT_APPLICABLE\b.*$")
-FIELD = re.compile(r"^\s*(bears on|where|evidence)\s*:", re.I)
-VARIANTS = ("single_change", "stacked", "subset", "external")
-
-
-def read(path):
-    with open(path, encoding="utf-8", errors="replace") as fh:
-        return fh.read()
+VARIANTS = ("correction", "single_change", "stacked", "subset", "external")
+STATE_COLUMNS = ("result", "classification", "status", "state", "warrant")
+LEDGER_DIRS = ("analysis/document", "analysis/code-and-data", "analysis/statements")
+GATE_READS = re.compile(r"work/challenge/evidence-under-test[^/]*\.md")
 
 
 def cell(row, col):
@@ -73,10 +82,16 @@ def cell(row, col):
 
 
 def number(text):
+    """A finite number, or None: NaN and Inf compare with nothing."""
     try:
-        return float(text)
+        v = float(text)
     except (TypeError, ValueError):
         return None
+    return v if math.isfinite(v) else None
+
+
+def artifacts(text):
+    return [a.strip() for a in re.split(r"[;,]", text) if a.strip()]
 
 
 def table(header, rows):
@@ -87,32 +102,11 @@ def table(header, rows):
     return out
 
 
-def section(text, title):
-    """The body of the first level-2 section with this title, trimmed."""
-    buf, inside = [], False
-    for line in text.splitlines():
-        if line.startswith("## "):
-            if inside:
-                break
-            inside = line[3:].strip().lower() == title.lower()
-        elif inside:
-            buf.append(line)
-    return "\n".join(buf).strip()
-
-
 def findings(text):
-    """(line, heading, [field lines]) for each `### ` block under `## Findings`."""
-    out, inside, cur = [], False, None
-    for n, line in enumerate(text.splitlines(), 1):
-        if line.startswith("## "):
-            inside = line[3:].strip().lower().startswith("findings")
-            cur = None
-        elif inside and line.startswith("### "):
-            cur = (n, line[4:].strip(), [])
-            out.append(cur)
-        elif inside and cur and FIELD.match(line):
-            cur[2].append(line.strip())
-    return out
+    """(line, heading, [field lines]) for each `### ` block under `## Findings`. A
+    field line may be a list item or set in bold, as the job gate also accepts it."""
+    return [(n, head, [ln for name, _, ln in jf.field_lines(lines) if name != "fix"])
+            for n, head, lines in jf.finding_blocks(text)]
 
 
 def ledger_block(path, want):
@@ -137,20 +131,22 @@ def ledger_block(path, want):
 
 class Results:
     """results.csv rows by manifest row: by `spec_id`, else by artifact where the
-    results row names no `spec_id`."""
+    results row names no `spec_id` (the whole artifact cell, then each file in it)."""
 
     def __init__(self, rows):
         self.by_spec, self.by_art = {}, {}
         for r in rows:
             if cell(r, "spec_id"):
                 self.by_spec.setdefault(cell(r, "spec_id"), []).append(r)
-            elif cell(r, "artifact"):
-                self.by_art.setdefault(cell(r, "artifact"), []).append(r)
+            else:
+                for a in dict.fromkeys([cell(r, "artifact"), *artifacts(cell(r, "artifact"))]):
+                    if a:
+                        self.by_art.setdefault(a, []).append(r)
 
     def of(self, m):
         if cell(m, "id") in self.by_spec:
             return self.by_spec[cell(m, "id")]
-        for a in re.split(r"[;,]\s*", cell(m, "artifact")):
+        for a in (cell(m, "artifact"), *artifacts(cell(m, "artifact"))):
             if a in self.by_art:
                 return self.by_art[a]
         return []
@@ -192,6 +188,44 @@ def against_baseline(variant, base):
     return out
 
 
+def pairs(variant_rows, base_rows):
+    """(variant result, baseline result) for each quantity label that stands once on
+    both sides. A blank label, or one that several results share, pairs nothing: the
+    packet would set a number beside another it cannot be compared with."""
+    def by_quantity(rows):
+        out = {}
+        for r in rows:
+            out.setdefault(cell(r, "quantity"), []).append(r)
+        return out
+
+    v, b = by_quantity(variant_rows), by_quantity(base_rows)
+    return [(v[q][0], b[q][0]) for q in v
+            if q and len(v[q]) == 1 and len(b.get(q, [])) == 1]
+
+
+def other_ledgers(root, shown):
+    """One line for each further csv ledger of the review: its path, its rows, and
+    their count by result where it has a result column."""
+    out = []
+    for folder in LEDGER_DIRS:
+        full = os.path.join(root, folder)
+        for name in sorted(os.listdir(full)) if os.path.isdir(full) else []:
+            rel = f"{folder}/{name}"
+            if not name.endswith(".csv") or rel in shown:
+                continue
+            cols, rows = jf.load_csv(os.path.join(root, rel))
+            line = f"- `{rel}`: {len(rows)} row{'s' if len(rows) != 1 else ''}"
+            col = next((c for c in STATE_COLUMNS if c in (cols or [])), None)
+            if col and rows:
+                counts = {}
+                for r in rows:
+                    counts[cell(r, col) or "blank"] = counts.get(cell(r, col) or "blank", 0) + 1
+                line += f"; {col}: " + ", ".join(
+                    f"{n} {v}" for v, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])))
+            out.append(line)
+    return out
+
+
 def variant_section(man, res):
     by_id = {cell(m, "id"): m for m in man}
     base = {}
@@ -207,10 +241,11 @@ def variant_section(man, res):
             continue
         b = base.get(cell(m, "family"))
         facts = []
-        for r in res.of(m):
-            for r0 in (res.of(b) if b else []):
-                if cell(r, "quantity") == cell(r0, "quantity"):
-                    facts += against_baseline(r, r0)
+        for r, r0 in pairs(res.of(m), res.of(b) if b else []):
+            facts += against_baseline(r, r0)
+        if b and res.of(m) and not facts:
+            facts = ["nothing set beside the baseline: no quantity label stands once in the "
+                     "results of both, with finite numbers"]
         parents = [p.strip() for p in cell(m, "stacked_from").split(";") if p.strip()]
         rows.append((
             cell(m, "id"), cls, cell(m, "family"), cell(m, "spec"), cell(m, "state"),
@@ -220,8 +255,11 @@ def variant_section(man, res):
                       for p in parents),
             cell(m, "perturbation_group"), "; ".join(facts)))
     out = ["## 6. Variants the review built", ""]
+    out += ["A manifest row without a class is in section 5 only: the review did not class "
+            "it as a variant.", ""]
     if not rows:
-        out += ["No manifest row is classed single_change, stacked, subset or external.", ""]
+        out += ["No manifest row is classed correction, single_change, stacked, subset or "
+                "external.", ""]
     else:
         out += table(("id", "class", "family", "spec", "state", "result", "baseline of the family",
                       "single changes of a stack", "group", "beside the baseline"), rows) + [""]
@@ -247,8 +285,8 @@ def build(root, want):
     parts += [f"## 2. Draft answers to the assignment questions (`{QUESTIONS}`)", ""]
     nq = 0
     if os.path.isfile(path(QUESTIONS)):
-        text = read(path(QUESTIONS)).lstrip("\ufeff").strip()
-        nq = max(0, sum(1 for line in text.splitlines() if line.strip()) - 1)
+        text = jf.read_text(path(QUESTIONS)).strip()
+        nq = max(0, sum(1 for r in csv.reader(io.StringIO(text)) if any(c.strip() for c in r)) - 1)
         parts += ["```csv", text, "```", ""]
     else:
         parts += ["(missing)", ""]
@@ -258,16 +296,16 @@ def build(root, want):
     if not os.path.isfile(path(CHAIN_MAP)):
         parts += ["(missing)", ""]
     else:
-        text = read(path(CHAIN_MAP))
-        stub = NA_STUB.search(text)
-        if stub and not section(text, "Joints"):
+        text = jf.read_text(path(CHAIN_MAP))
+        stub = jf.NA_STUB.search(text)
+        if stub and jf.md_section(text, "Joints") is None:
             parts += [f"Not applicable: {stub.group(0).strip()}", ""]
         else:
-            joints = section(text, "Joints")
+            joints = jf.section_text(text, "Joints")
             njoints = sum(1 for _, rows in jf.md_tables(joints) for _ in rows)
             parts += ["### Joints (verbatim)", "", joints or "(section missing)", "",
                       "### Joined-up assessment (verbatim)", "",
-                      section(text, "Joined-up assessment") or "(section missing)", ""]
+                      jf.section_text(text, "Joined-up assessment") or "(section missing)", ""]
 
     parts += ["## 4. Findings in the stage and module reports", "",
               "Each line gives the report and the line of the finding's heading; the text "
@@ -281,9 +319,9 @@ def build(root, want):
         if not os.path.isfile(path(rel)):
             parts += [f"### {rel}", "", "(missing)", ""]
             continue
-        text = read(path(rel))
+        text = jf.read_text(path(rel))
         found = findings(text)
-        if NA_STUB.search(text) and not found:
+        if jf.na_stub(text) is not None and not found:
             continue
         nrep += 1
         parts += [f"### {rel}", ""]
@@ -309,6 +347,10 @@ def build(root, want):
                          res.text(m), cell(m, "artifact")) for m in man]) + [""]
     else:
         parts += ["(the manifest is missing or has no rows)", ""]
+    ledgers = other_ledgers(root, {LEDGER, QUESTIONS, MANIFEST, RESULTS})
+    if ledgers:
+        parts += ["The review's other ledgers, by path, with their rows counted by result. "
+                  "Open the ledger for the rows.", ""] + ledgers + [""]
     vpart, nvar = variant_section(man, res)
     parts += vpart
 
@@ -328,15 +370,32 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--root", default=".")
     ap.add_argument("--rows", default="", help="comma-separated ledger row IDs of one group")
-    ap.add_argument("--out", default=OUT)
+    ap.add_argument("--group", default="", help="the group's label: its packet is "
+                    "work/challenge/evidence-under-test-<label>.md")
+    ap.add_argument("--out", default="", help="another path for the packet, relative to "
+                    "the job root")
     a = ap.parse_args(argv)
     want = [r.strip() for r in a.rows.split(",") if r.strip()]
+    label = re.sub(r"[^\w.-]+", "-", a.group.strip()).strip("-")
+    if a.out:
+        rel = a.out
+    elif label:
+        rel = f"{OUT[:-3]}-{label}.md"
+    elif want:
+        sys.exit("FAIL: --rows needs --group <label>: a group's packet goes to "
+                 f"{OUT[:-3]}-<label>.md, beside the packet of every row, which --rows "
+                 "alone would overwrite.")
+    else:
+        rel = OUT
     text, summary = build(a.root, want)
-    out = os.path.join(a.root, a.out)
+    out = os.path.join(a.root, rel)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", encoding="utf-8") as fh:
         fh.write(text)
-    print(f"wrote {a.out}: {summary}")
+    print(f"wrote {rel}: {summary}")
+    if not GATE_READS.fullmatch(rel.replace(os.sep, "/")):
+        print("NOTE: the job gate reads work/challenge/evidence-under-test*.md and will not "
+              "see this file.")
     return 0
 
 

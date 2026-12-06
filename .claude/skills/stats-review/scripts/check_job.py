@@ -11,7 +11,8 @@ review's own artifacts and 00_ASSIGNMENT.md, never a data file.
 intake (also run by every later stage)
   I1  00_INTAKE.md exists, records `Suite version:`, the data mode and the depth, and
       numbers the assignment questions Q1, Q2, …; AGENTS.md and PROGRESS.md exist.
-      They are written before any stage work. No `Intake date:` WARNs.
+      They are written before any stage work. No `Intake date:`, or one that is
+      not a date, WARNs.
   I2  In data mode shared, a job with a .gitignore keeps work/logs, work/results,
       work/challenge and work/pkg out of commits (the job's shared-mode block).
 stage reports (every stage report and module report; each within its length
@@ -45,8 +46,9 @@ code-and-data
       states (done, NONREPRODUCED, PROXY) name an existing artifact. `variant_class`
       blank or in {baseline, correction, single_change, stacked, subset, external}; a
       `stacked` row names in `stacked_from` at least two other rows of the manifest,
-      none of them `stacked`, and where it ran, each of them ran too; `stacked_from`
-      only on `stacked` rows. A `perturbation_group` with one row WARNs.
+      each classed `single_change`, `subset`, `external` or `correction`, and where
+      it ran, each of them ran too; `stacked_from` only on `stacked` rows. A
+      `perturbation_group` with one row WARNs.
   C5  results.csv: columns; every artifact-bearing manifest row has a results row
       (by spec_id = id, or by artifact); rows with data_mode `synthetic` carry no
       `printed_value` (a synthetic run is never compared with a printed number);
@@ -71,29 +73,33 @@ statements
       or the sections Status, Chain, Joints and Joined-up assessment within the
       map's length; a Joints table with unique `J` IDs, `Basis` in {tested,
       descriptive} and `Verdict` in {connects, diverges, untested}; a `tested` joint
-      names an existing path in the job tree; an `untested` joint is `descriptive`;
-      a joint that diverges names a ledger row, and every row named exists. A
-      primary ledger row on no joint WARNs.
+      names a file that exists in the job tree; an `untested` joint is
+      `descriptive`; a joint that diverges names a ledger row, and every row named
+      exists. A primary ledger row on no joint WARNs, and so does a `settled` row
+      that is not `not established` on an `untested` joint.
 challenge (depth standard and full only)
   X1  review/challenge-REPORT*.md exists with sections (a) to (g).
   X2  work/challenge/evidence-under-test*.md, built by build_challenge_packet.py,
-      exists and carries every statement-ledger row. A ledger that changed after
-      the packet was built WARNs.
+      exists, and every statement-ledger row stands in the csv block of a packet's
+      first section. A row that changed after its packet was built WARNs.
 verdict
   V2  SYNTHESIS.md within its length limit (see Proportion in ../SKILL.md).
   V1  SYNTHESIS.md: title, header line `Verification: <word> · <e> error (<n> not
       established, <n> narrower) · <r> reach (<n> not established, <n> narrower) ·
       <h> hold` matching the counts of its statement-ledger table by Ground and
       Holds; the required sections in order; the table carries every ledger ID,
-      with valid Holds and Ground (`none` exactly on rows that hold); every `### F`
+      with valid Holds and Ground (`none` exactly on rows that hold) and a cell for
+      every column; a row whose Holds or Ground differs from the statements stage's
+      names a path to the evidence it turns on; every `### F`
       finding has `bears on:`, `where:` (text | code | text and code | unresolved),
       `evidence:` and `fix:`; one `### Q` block per question.
 
 Exit 0 on PASS, 1 on FAIL. WARN lines do not change the exit code.
 """
 import argparse
+import csv
 import glob
-import hashlib
+import io
 import os
 import re
 import sys
@@ -136,6 +142,7 @@ ENUM = {
     "where": {"text", "code", "text and code", "unresolved"},
 }
 ARTIFACT_STATES = {"done", "nonreproduced", "proxy"}
+STACK_PARENTS = {"single_change", "subset", "external", "correction"}
 REPORT_SECTIONS = ("Status", "Findings", "Leads for later stages", "Scope assumptions",
                    "Coverage")
 MODE_RANK = {"none": 0, "synthetic": 1, "shared": 2}
@@ -193,21 +200,22 @@ class Gate:
     def enum(self, code, rel, rows, col, key, allow_blank=False):
         for i, r in enumerate(rows, 2):
             v = (r.get(col) or "").strip().lower()
-            if not v and allow_blank:
+            if allow_blank and v in ("", "na"):
                 continue
             if v not in ENUM[key]:
                 self.fail(code, f"{rel} line {i}: {col} = {r.get(col)!r}; expected one of "
-                                f"{', '.join(sorted(ENUM[key]))}.")
+                                f"{', '.join(sorted(ENUM[key]))}"
+                                f"{', or blank' if allow_blank else ''}.")
 
     def report(self, code, rel, sections=REPORT_SECTIONS):
         if not self.exists(rel):
             self.fail(code, f"{rel} is missing.")
             return None
-        titles = {t.strip().lower() for _, t, _ in jf.md_sections(self.path(rel))}
+        text = jf.read_text(self.path(rel))
+        titles = {t.strip().lower() for _, t, _ in jf.md_headings(text)}
         for s in sections:
             if s.lower() not in titles:
                 self.fail(code, f"{rel} has no `## {s}` section.")
-        text = open(self.path(rel), encoding="utf-8").read()
         self.finding_fields(code, rel, text)
         self.length(code, rel, text, "module report" if rel.startswith("analysis/")
                     else "stage report")
@@ -227,20 +235,17 @@ class Gate:
     def finding_fields(self, code, rel, text):
         """Every `### <ID>. <title>` block under `## Findings` names what it bears on
         and its evidence; `where:` and `fix:` are expected (WARN)."""
-        m = re.search(r"(?ms)^## Findings\s*$(.*?)(?=^## |\Z)", text)
-        if not m:
-            return
-        for block in re.split(r"(?m)^### ", m.group(1))[1:]:
-            title = block.splitlines()[0].strip()
+        for _, title, lines in jf.finding_blocks(text):
             if not re.match(r"[A-Z]{1,5}\d+\.", title):
                 continue
-            low = block.lower()
-            for key in ("bears on:", "evidence:"):
-                if key not in low:
-                    self.fail(code, f"{rel}: finding `{title[:50]}` lacks `{key}`.")
-            for key in ("where:", "fix:"):
-                if key not in low:
-                    self.warn(code, f"{rel}: finding `{title[:50]}` lacks `{key}`.")
+            low = "\n".join(lines).lower()
+            have = {name for name, _, _ in jf.field_lines(lines)}
+            for key in ("bears on", "evidence"):
+                if key not in have and f"{key}:" not in low:
+                    self.fail(code, f"{rel}: finding `{title[:50]}` lacks `{key}:`.")
+            for key in ("where", "fix"):
+                if key not in have and f"{key}:" not in low:
+                    self.warn(code, f"{rel}: finding `{title[:50]}` lacks `{key}:`.")
 
 
 def check_intake(g, assign):
@@ -249,12 +254,15 @@ def check_intake(g, assign):
         g.fail("I1", "00_INTAKE.md is missing: write the intake records (from "
                      "assets/INTAKE-template.md) before any stage work.")
     else:
-        text = open(g.path(rel), encoding="utf-8").read()
-        if not re.search(r"(?im)^\W*Suite version\W*:?\W*\d+\.\d+", text):
+        text = jf.read_text(g.path(rel))
+        if jf.suite_version(text) is None:
             g.fail("I1", "00_INTAKE.md does not record `Suite version:`.")
-        if not re.search(r"(?im)^\W*(?:Intake date|Run started)\W*:?\W*\d{4}-\d{2}-\d{2}", text):
-            g.warn("I1", "00_INTAKE.md records no `Intake date: <yyyy-mm-dd>`; a later audit "
-                         "cannot tell which requirements of this version the run was given.")
+        started, written = jf.intake_date(text)
+        if started is None:
+            g.warn("I1", ("00_INTAKE.md records no `Intake date: <yyyy-mm-dd>`" if written is None
+                          else f"00_INTAKE.md gives the intake date as {written}, which is not "
+                               "a date") + "; a later audit cannot tell which requirements of "
+                         "this version the run was given.")
         for key in ("data mode", "depth"):
             if key not in text.lower():
                 g.fail("I1", f"00_INTAKE.md does not record the {key}.")
@@ -266,7 +274,7 @@ def check_intake(g, assign):
         if not g.exists(rel) or os.path.getsize(g.path(rel)) == 0:
             g.fail("I1", f"{rel} is missing or empty.")
     if jf.data_mode(assign) == "shared" and g.exists(".gitignore"):
-        active = {ln.strip() for ln in open(g.path(".gitignore"), encoding="utf-8")
+        active = {ln.strip() for ln in jf.read_text(g.path(".gitignore")).splitlines()
                   if ln.strip() and not ln.lstrip().startswith("#")}
         missing = [p for p in SHARED_IGNORE if p not in active]
         if missing:
@@ -328,12 +336,12 @@ def module_walk(g, depth):
     if not g.exists(rel):
         g.fail("C6", f"{rel} is missing.")
         return {}
-    text = open(g.path(rel), encoding="utf-8").read()
+    text = jf.read_text(g.path(rel))
     decisions = {}
     for line in text.splitlines():
         cells = None
         if line.strip().startswith("|"):
-            cells = [c.strip().strip("`").strip() for c in line.strip().strip("|").split("|")]
+            cells = [c.strip("`").strip() for c in jf.md_cells(line)]
         else:
             lm = re.match(r"^\s*[-*]\s+`?([a-z-]+)`?\s*:\s*(.+)$", line)
             if lm:
@@ -369,8 +377,7 @@ def module_walk(g, depth):
         if state == "fired":
             if not g.exists(rep) or os.path.getsize(g.path(rep)) == 0:
                 g.fail("C6", f"{m} fired but {rep} is missing or empty.")
-            elif re.search(r"^Status:\s*NOT_APPLICABLE", open(g.path(rep), encoding="utf-8").read(),
-                           re.M):
+            elif is_stub(jf.read_text(g.path(rep))):
                 g.fail("C6", f"{m} fired but its report is a NOT_APPLICABLE stub.")
             else:
                 g.report("C1", rep)
@@ -378,6 +385,12 @@ def module_walk(g, depth):
             g.fail("C6", f"{m} is not applicable but has no stub at {rep} "
                          "(`Status: NOT_APPLICABLE — <reason>`).")
     return out
+
+
+def is_stub(text):
+    """A module report that is the stub: its `Status: NOT_APPLICABLE` line and no
+    findings section. A full report may rule one result family not applicable."""
+    return jf.na_stub(text) is not None and jf.md_section(text, "findings", prefix=True) is None
 
 
 def cell(row, col):
@@ -411,9 +424,11 @@ def check_variants(g, rel, man):
             elif p not in by_id:
                 g.fail("C4", f"{rel} line {i}: stacked_from names {p}, which is not a row of "
                              "the manifest.")
-            elif cell(by_id[p], "variant_class").lower() == "stacked":
-                g.fail("C4", f"{rel} line {i}: stacked_from names {p}, itself `stacked`; name "
-                             "the single changes.")
+            elif cell(by_id[p], "variant_class").lower() not in STACK_PARENTS:
+                g.fail("C4", f"{rel} line {i}: stacked_from names {p}, whose variant_class is "
+                             f"{cell(by_id[p], 'variant_class') or 'blank'}; a parent makes one "
+                             "of the stack's changes alone (single_change, subset, external "
+                             "or correction).")
             elif ran and cell(by_id[p], "state").lower() not in ARTIFACT_STATES:
                 g.fail("C4", f"{rel} line {i}: the stack ran but its single change {p} did not "
                              f"(state {cell(by_id[p], 'state') or 'blank'}); a stack is read "
@@ -563,23 +578,23 @@ def check_statements(g, assign):
 def check_chain_map(g, rows):
     """S4: the map of the product's links and joints, written before the ledger."""
     rel = f"{AST}/chain-map.md"
-    if not g.exists(rel) or not open(g.path(rel), encoding="utf-8").read().strip():
+    text = jf.read_text(g.path(rel)) if g.exists(rel) else ""
+    if not text.strip():
         g.fail("S4", f"{rel} is missing or empty: map the product's links and their joints "
                      "before the ledger (references/chain-map.md), or write the stub "
                      "`Status: NOT_APPLICABLE — <reason>`.")
         return
-    text = open(g.path(rel), encoding="utf-8").read()
-    if re.search(r"(?m)^Status:\s*NOT_APPLICABLE", text):
-        if not re.search(r"(?m)^Status:\s*NOT_APPLICABLE\s*[—–-]+\s*\S", text):
+    reason = jf.na_stub(text)
+    if reason is not None and jf.md_section(text, "Joints") is None:
+        if not reason:
             g.fail("S4", f"{rel}: the NOT_APPLICABLE stub gives no reason.")
         return
-    titles = {t.strip().lower() for lvl, t, _ in jf.md_sections(g.path(rel)) if lvl == 2}
+    titles = {t.strip().lower() for lvl, t, _ in jf.md_headings(text) if lvl == 2}
     for s in CHAIN_SECTIONS:
         if s.lower() not in titles:
             g.fail("S4", f"{rel} has no `## {s}` section.")
     g.length("S4", rel, text, "chain map")
-    m = re.search(r"(?ms)^## Joined-up assessment\s*$(.*?)(?=^## |\Z)", text)
-    if m and not m.group(1).strip():
+    if "joined-up assessment" in titles and not jf.section_text(text, "Joined-up assessment"):
         g.fail("S4", f"{rel}: the joined-up assessment is empty.")
     need = ("joint", "basis", "verdict", "statements", "evidence")
     tabs = [(hdr, trows) for hdr, trows in jf.md_tables(text)
@@ -598,6 +613,10 @@ def check_chain_map(g, rows):
         g.fail("S4", f"{rel}: the Joints table has no rows; a product with no joint gets the "
                      "NOT_APPLICABLE stub.")
     known = {(r.get("row_id") or "").strip() for r in rows or []}
+    # rows that an untested joint cannot leave settled: all but those other evidence removes
+    rests = {(r.get("row_id") or "").strip() for r in rows or []
+             if (r.get("status") or "").strip().lower() == "settled"
+             and (r.get("holds") or "").strip().lower() != "not established"}
     seen, on_joint = set(), set()
     for tr in trows:
         jid = cell(tr, "joint")
@@ -621,11 +640,17 @@ def check_chain_map(g, rows):
             if not paths:
                 g.fail("S4", f"{rel}: {jid} is tested but its Evidence names no path in the "
                              "job tree.")
-            elif not any(g.exists(x) for x in paths):
-                g.fail("S4", f"{rel}: {jid} is tested but none of its evidence exists "
-                             f"({', '.join(paths)}).")
+            elif not any(os.path.isfile(g.path(x)) for x in paths):
+                g.fail("S4", f"{rel}: {jid} is tested but none of its evidence is a file in "
+                             f"the job ({', '.join(paths)}).")
         sts = re.findall(r"\bST\d+\b", cell(tr, "statements"))
         on_joint.update(sts)
+        if verdict == "untested":
+            for st in sts:
+                if st in rests:
+                    g.warn("S4", f"{rel}: {st} is settled on the untested joint {jid}; a row "
+                                 "that rests on a joint no check compared is interim, "
+                                 "unverifiable or unverified-here.")
         if verdict == "diverges" and not sts:
             g.fail("S4", f"{rel}: {jid} diverges but names no statement row; a difference no "
                          "statement rests on is not a divergence.")
@@ -650,7 +675,7 @@ def check_challenge(g, assign):
                      "INTERIM.")
         return
     for p in reports:
-        raw = open(p, encoding="utf-8").read()
+        raw = jf.read_text(p)
         text = raw.lower()
         for part in ("(a)", "(b)", "(c)", "(d)", "(e)", "(f)", "(g)"):
             if part not in text:
@@ -661,17 +686,32 @@ def check_challenge(g, assign):
         g.fail("X2", "work/challenge/evidence-under-test.md is missing: build_challenge_packet.py "
                      "writes it before the challenge agent starts.")
         return
-    packet = "\n".join(open(p, encoding="utf-8").read() for p in packets)
+    carried = [packet_rows(jf.read_text(p)) for p in packets]
     ledger = g.path(f"{AST}/statement-ledger.csv")
-    _, rows = jf.load_csv(ledger)
-    absent = [rid for rid in ((r.get("row_id") or "").strip() for r in rows)
-              if rid and not re.search(rf"(?m)^{re.escape(rid)},", packet)]
+    now = ledger_cells(jf.read_text(ledger)) if os.path.exists(ledger) else {}
+    absent = [rid for rid in now if not any(rid in c for c in carried)]
     if absent:
         g.fail("X2", f"ledger rows in no challenge packet: {', '.join(absent)}.")
-    if rows and f"sha256:{hashlib.sha256(open(ledger, 'rb').read()).hexdigest()[:12]}" \
-            not in packet:
-        g.warn("X2", "the statement ledger changed after the challenge packet was built; what "
-                     "changed since was not challenged.")
+    changed = [rid for rid in now if rid not in absent
+               and not any(c.get(rid) == now[rid] for c in carried)]
+    if changed:
+        g.warn("X2", f"ledger rows changed after their challenge packet was built: "
+                     f"{', '.join(changed)}; what changed since was not challenged.")
+
+
+def ledger_cells(text):
+    """{row ID: cells} of a statement ledger given as csv text, white space collapsed in
+    every cell, so that a row compares equal whatever its line ends."""
+    rows = [r for r in csv.reader(io.StringIO(text)) if any(c.strip() for c in r)]
+    return {r[0].strip(): [" ".join(c.split()) for c in r] for r in rows[1:] if r[0].strip()}
+
+
+def packet_rows(text):
+    """The statement-ledger rows one challenge packet carries: the csv block of its
+    first section, read as csv. A row ID that only appears in a cell's text, or in a
+    packet no script built, carries nothing."""
+    m = re.search(r"(?ms)^## 1\..*?^```csv[ \t]*\n(.*?)^```", text)
+    return ledger_cells(m.group(1)) if m else {}
 
 
 def check_verdict(g, assign):
@@ -679,7 +719,7 @@ def check_verdict(g, assign):
     if not g.exists(rel):
         g.fail("V1", "SYNTHESIS.md is missing.")
         return
-    text = open(g.path(rel), encoding="utf-8").read()
+    text = jf.read_text(g.path(rel))
     lines = text.splitlines()
     g.length("V2", rel, text, "synthesis")
     if not lines or not lines[0].startswith("# Synthesis"):
@@ -727,13 +767,16 @@ def check_verdict(g, assign):
                          f"statement-ledger table's ({count_text(counts)}).")
         if hm.group(1).upper() not in ("OPEN", "TRUSTWORTHY", "UNSOUND"):
             g.fail("V1", f"Verification word {hm.group(1)!r} is not OPEN, TRUSTWORTHY or UNSOUND.")
-    staged = {r["row_id"].strip(): (r.get("holds") or "").strip().lower() for r in rows or []}
-    for rid, (h, _, rowtext) in sorted(table.items()):
-        before = staged.get(rid)
-        if before and h and h != before and not EVIDENCE_PATH.search(rowtext):
-            g.fail("V1", f"statement-ledger table: {rid} moves from {before!r} to {h!r} without "
-                         "naming the evidence it turns on (a path such as work/logs/<file>.log).")
-    titles = [(lvl, t.strip()) for lvl, t, _ in jf.md_sections(g.path(rel))]
+    staged = {r["row_id"].strip(): ((r.get("holds") or "").strip().lower(),
+                                    (r.get("ground") or "").strip().lower()) for r in rows or []}
+    for rid, (h, gr, rowtext) in sorted(table.items()):
+        was_h, was_gr = staged.get(rid, ("", ""))
+        moved = (was_h and h and h != was_h) or (was_gr and gr and gr != was_gr)
+        if moved and not EVIDENCE_PATH.search(rowtext):
+            g.fail("V1", f"statement-ledger table: {rid} moves from {was_h!r}, ground "
+                         f"{was_gr!r}, to {h!r}, ground {gr!r}, without naming the evidence it "
+                         "turns on (a path such as work/logs/<file>.log).")
+    titles = [(lvl, t.strip()) for lvl, t, _ in jf.md_headings(text)]
     h2 = [t for lvl, t in titles if lvl == 2]
     pos = -1
     for s in SYNTHESIS_SECTIONS:
@@ -755,11 +798,16 @@ def check_verdict(g, assign):
             m = re.search(r"\b(ST\d+)\)?\s*$", tr[0]) or re.search(r"\b(ST\d+)\b", tr[0])
             if m:
                 ids.add(m.group(1))
-            holds = tr[hi].strip().lower() if hi < len(tr) else ""
-            if hi < len(tr) and holds not in ENUM["holds"]:
+            if len(tr) < len(hdr):
+                g.fail("V1", f"statement-ledger table: the row of "
+                             f"{m.group(1) if m else tr[0][:40]} has {len(tr)} cells for "
+                             f"{len(hdr)} columns.")
+                continue
+            holds = tr[hi].strip().lower()
+            if holds not in ENUM["holds"]:
                 g.fail("V1", f"statement-ledger table: Holds {tr[hi]!r} is not holds, narrower "
                              "or not established.")
-            if gi is not None and gi < len(tr):
+            if gi is not None:
                 ground = tr[gi].strip().lower()
                 if ground not in ENUM["ground"]:
                     g.fail("V1", f"statement-ledger table: Ground {tr[gi]!r} is not error, "
@@ -776,13 +824,13 @@ def check_verdict(g, assign):
         title = b.splitlines()[0]
         if not re.match(r"F\d+\.", title):
             continue
-        for key in ("bears on:", "where:", "evidence:", "fix:"):
-            if key not in b.lower():
-                g.fail("V1", f"finding `{title[:60]}` lacks `{key}`.")
-        wm = re.search(r"(?im)^where:\s*(.+?)\s*$", b)
-        if wm and wm.group(1).strip().lower() not in ENUM["where"]:
-            g.fail("V1", f"finding `{title[:60]}`: where = {wm.group(1)!r}; expected text, code, "
-                         "text and code, or unresolved.")
+        fields = {name: value for name, value, _ in reversed(jf.field_lines(b.splitlines()[1:]))}
+        for key in ("bears on", "where", "evidence", "fix"):
+            if key not in fields and f"{key}:" not in b.lower():
+                g.fail("V1", f"finding `{title[:60]}` lacks `{key}:`.")
+        if "where" in fields and fields["where"].lower() not in ENUM["where"]:
+            g.fail("V1", f"finding `{title[:60]}`: where = {fields['where']!r}; expected text, "
+                         "code, text and code, or unresolved.")
     nq = len((assign or {}).get("questions", []))
     qb = len(re.findall(r"(?m)^### Q\d+\.", text))
     if nq and qb != nq:

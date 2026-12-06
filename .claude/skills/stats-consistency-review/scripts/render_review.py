@@ -17,18 +17,26 @@ boxes are computed from the issues, never written by hand:
 Without --finalize the output is a preview and says so at the top. --finalize
 refuses (exit 1, nothing written) unless: the ledger's status is COMPLETE; the fact
 gate and the coverage gate were ruled on this exact ledger revision
-(ISSUES.facts.md and ISSUES.coverage.md carry `gate: … sha256:<first 12>`); the
-verify pass read the preview of this revision (work/digest/verify-pass.md carries
-such a line too); the coverage gate passes now; nothing would print wrongly; and,
-when a HANDOFF.manifest.json exists (required at depth full), every declared input
-still has its recorded hash.
+(ISSUES.facts.md and ISSUES.coverage.md carry `gate: … sha256:<first 12 or more>`);
+the verify pass read the preview of this revision (work/digest/verify-pass.md carries
+such a line too); the coverage gate passes now; nothing would print wrongly; no item
+of ERRATA.md is open and finding-bearing (`status: open` without `finding-bearing:
+no`; an `### E<n>.` item whose status cannot be read counts as open); and, when a
+HANDOFF.manifest.json exists (required at depth full), every declared input still
+has its recorded hash.
 
-Every render reports what would print wrongly: an internal field of the ledger left
-in a body or a section, and markup that does not render (an unclosed bold marker or
-code span, a broken link, comment text).
+Every render reports what would print wrongly, read off each block as the form
+prints it (an issue's title in bold with its location and tags, a question in
+italics): an internal field of the ledger left in a body or a section; markup that
+does not render (an unclosed bold marker or code span, a broken link, comment text);
+a title or a question that the form's bold or italic type does not print as written;
+and an asterisk between letters or digits (`arm*visit`), which a Markdown reader may
+take for italics. A literal asterisk is written `\\*` or set in a code span.
 
 Markdown is converted with `mistune` when installed, else with a small built-in
-converter that covers what this script writes.
+converter that covers what this script writes. In the built-in converter emphasis
+opens only before a non-space and after neither a letter, a digit nor an asterisk,
+so significance stars after a number ("0.004**") print as written.
 """
 import argparse
 import datetime
@@ -40,6 +48,7 @@ import sys
 from html.parser import HTMLParser
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import corpus_rules  # noqa: E402
 import issues as iss  # noqa: E402
 
 SKILL_VERSION_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "SKILL.md")
@@ -55,6 +64,29 @@ def suite_version():
 
 def indent(text, n=3):
     return "\n".join((" " * n + ln) if ln.strip() else "" for ln in text.split("\n"))
+
+
+def issue_head(k, i):
+    """The line that opens an issue in the form: number, title in bold, location, tags."""
+    loc = i["fields"].get("location", "").strip()
+    tag = []
+    ch = i["fields"].get("change", "").strip().lower()
+    if ch and ch != "none":
+        tag.append({"text": "text", "code": "R code",
+                    "text and code": "text and R code"}.get(ch, ch))
+    if i["fields"].get("clarification", "").strip().lower() == "yes":
+        tag.append("needs clarification")
+    head = f"{k}. **{i['title']}**"
+    if loc:
+        head += f" ({loc})"
+    if tag:
+        head += f" [{', '.join(tag)}]"
+    return head
+
+
+def answer_head(a):
+    """The line that opens an answer in the form: number, the question in italics."""
+    return f"{a['q']}. *{a['question']}*"
 
 
 def build_markdown(led, final, problems, root=None):
@@ -84,25 +116,12 @@ def build_markdown(led, final, problems, root=None):
         if not items:
             out += ["None identified.", ""]
         for k, i in items:
-            loc = i["fields"].get("location", "").strip()
-            tag = []
-            ch = i["fields"].get("change", "").strip().lower()
-            if ch and ch != "none":
-                tag.append({"text": "text", "code": "R code",
-                            "text and code": "text and R code"}.get(ch, ch))
-            if i["fields"].get("clarification", "").strip().lower() == "yes":
-                tag.append("needs clarification")
-            head = f"{k}. **{i['title']}**"
-            if loc:
-                head += f" ({loc})"
-            if tag:
-                head += f" [{', '.join(tag)}]"
-            out += [head, "", indent(i["body"]), ""]
+            out += [issue_head(k, i), "", indent(i["body"]), ""]
     out += ["### Answers to the issues listed in the assignment", ""]
     if not led["answers"]:
         out += ["No questions were listed.", ""]
     for a in sorted(led["answers"], key=lambda a: a["q"] or 0):
-        out += [f"{a['q']}. *{a['question']}*", "", indent(a["answer"]), ""]
+        out += [answer_head(a), "", indent(a["answer"]), ""]
     nc = secs.get("not checked", "").strip()
     if nc:
         out += ["### What this review could not check", "", nc, ""]
@@ -130,13 +149,29 @@ def data_mode_words(mode):
 
 # ---- Markdown to HTML ------------------------------------------------------------------
 
+CODE_SPAN = re.compile(r"`([^`\n]+)`")
+BOLD = re.compile(r"(?<![\w*])\*\*(?=[^\s*])(.+?)(?<=[^\s*])\*\*")
+ITALIC = re.compile(r"(?<![\w*])\*(?=[^\s*])([^*\n]+?)(?<=[^\s*])\*(?![\w*])")
+ESCAPED_STAR = "\x01"
+
+
 def inline(s):
+    """Code spans, bold, italics and links. A code span is set aside first, so nothing
+    inside it is read as markup; `\\*` is a literal asterisk."""
+    spans = []
+
+    def keep(m):
+        spans.append(m.group(1))
+        return f"\x00{len(spans) - 1}\x00"
+
+    s = CODE_SPAN.sub(keep, s).replace("\\*", ESCAPED_STAR)
     s = html.escape(s, quote=False)
-    s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
-    s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
-    s = re.sub(r"(?<![*\w])\*([^*\n]+)\*(?![*\w])", r"<em>\1</em>", s)
+    s = BOLD.sub(r"<strong>\1</strong>", s)
+    s = ITALIC.sub(r"<em>\1</em>", s)
     s = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", r'<a href="\2">\1</a>', s)
-    return s
+    s = s.replace(ESCAPED_STAR, "*")
+    return re.sub(r"\x00(\d+)\x00",
+                  lambda m: f"<code>{html.escape(spans[int(m.group(1))], quote=False)}</code>", s)
 
 
 def md_to_html(md):
@@ -279,11 +314,11 @@ def simple_md(md):
             out.append(f"<blockquote><p>{inline(' '.join(buf))}</p></blockquote>")
             continue
         if ln.strip().startswith("|") and i + 1 < len(lines) and re.match(r"^\s*\|?\s*:?-{2,}", lines[i + 1].strip().lstrip("|")):
-            hdr = [c.strip() for c in ln.strip().strip("|").split("|")]
+            hdr = iss.table_cells(ln)
             i += 2
             rows = []
             while i < len(lines) and lines[i].strip().startswith("|"):
-                rows.append([c.strip() for c in lines[i].strip().strip("|").split("|")])
+                rows.append(iss.table_cells(lines[i]))
                 i += 1
             out.append("<table><thead><tr>" + "".join(f"<th>{inline(c)}</th>" for c in hdr) +
                        "</tr></thead><tbody>" + "".join(
@@ -334,9 +369,10 @@ def build_html(md, title):
 
 
 def org_inline(s):
+    s = s.replace("\\*", ESCAPED_STAR)
     s = re.sub(r"\*\*([^*]+)\*\*", r"*\1*", s)
     s = re.sub(r"(?<![*\w])\*([^*\n]+)\*(?![*\w])", r"/\1/", s)
-    return re.sub(r"`([^`]+)`", r"~\1~", s)
+    return re.sub(r"`([^`]+)`", r"~\1~", s).replace(ESCAPED_STAR, "*")
 
 
 def build_org(led, root=None):
@@ -401,17 +437,21 @@ and does not replace it: you decide what goes into the form, and you sign it.
 
 VERIFY_RECORD = "work/digest/verify-pass.md"
 INTERNAL_FIELD = re.compile(
-    r"(?m)^[ \t]*(severity-reason|severity|change|clarification|category|evidence|location|"
-    r"anchor|sources|status|basis)[ \t]*:")
+    r"(?im)^[ \t]*(?:[-*+][ \t]+)?[*_`]*(severity-reason|severity|change|clarification|category|"
+    r"evidence|location|anchor|sources|status|basis)[*_`]*[ \t]*:")
 SIG_STARS = re.compile(r"(?<=[0-9)%])\*{1,3}")
 STRAY_MARKUP = (("**", "an unclosed bold marker"), ("`", "an unclosed code span"),
                 ("](", "a broken link"), ("<!--", "comment text"))
+FENCED = re.compile(r"(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$")
+LOOSE_STAR = re.compile(r"\w+\*+\w+")
 
 
-class TextOutsideCode(HTMLParser):
-    def __init__(self):
+class PrintedText(HTMLParser):
+    """The text of converted HTML, with or without what stands in code."""
+
+    def __init__(self, code=True):
         super().__init__(convert_charrefs=True)
-        self.depth, self.text = 0, []
+        self.code, self.depth, self.text = code, 0, []
 
     def handle_starttag(self, tag, attrs):
         if tag in ("code", "pre"):
@@ -422,36 +462,108 @@ class TextOutsideCode(HTMLParser):
             self.depth -= 1
 
     def handle_data(self, data):
-        if not self.depth:
+        if self.code or not self.depth:
             self.text.append(data)
+
+
+def printed(md, code=True):
+    """What a reader sees of a piece of Markdown."""
+    parser = PrintedText(code)
+    parser.feed(md_to_html(md))
+    return "".join(parser.text)
+
+
+def same_print(plain, wrapped):
+    """Whether a text prints the same inside the form's bold or italic type as on its
+    own, both set as the list item the form makes of it."""
+    return " ".join(printed(f"1. {plain}").split()) == " ".join(printed(f"1. {wrapped}").split())
+
+
+def loose_stars(raw):
+    """Terms with an asterisk between letters or digits (`arm*visit`, `2*SE`) outside
+    code and outside emphasis that closes: a Markdown reader may take two of them for
+    the ends of an italic span."""
+    text = CODE_SPAN.sub(" ", FENCED.sub(" ", raw)).replace("\\*", " ")
+    text = ITALIC.sub(r"\1", BOLD.sub(r"\1", text))
+    return sorted(set(LOOSE_STAR.findall(text)))
 
 
 def render_problems(led):
     """What would print wrongly in the form: an internal ledger field left in a body or
-    a section (a field line below the field block is body text to the reader), and
-    markup that does not render, read off the converted text outside code."""
+    a section (a field line below the field block is body text to the reader); markup
+    that does not render, read off each block as the form prints it, outside code; a
+    title or a question the form's own type garbles; an asterisk between letters or
+    digits."""
     problems = []
     labels = iss.form_labels(led["issues"])
-    parts = [(lab, i["title"] + "\n\n" + i["body"]) for lab, i in zip(labels, led["issues"])]
-    parts += [(f"the answer to question {a['q']}", a["answer"]) for a in led["answers"]]
-    parts += [(name, led["sections"].get(key, ""))
-              for name, key in (("the general comments", "general comments"),
-                                ("the section on what was not checked", "not checked"))]
-    for where, raw in parts:
+    # (where, what the author wrote, the block as the form prints it)
+    parts = []
+    for lab, i in zip(labels, led["issues"]):
+        k = lab.split()[-1]
+        loc = i["fields"].get("location", "")
+        parts.append((lab, i["title"] + "\n\n" + loc + "\n\n" + i["body"], i["body"],
+                      issue_head(k, i) + "\n\n" + indent(i["body"])))
+        if not same_print(i["title"], f"**{i['title']}**"):
+            problems.append(f"{lab}: the title does not print as written inside the form's "
+                            "bold type; write a literal asterisk as `\\*` or set the term "
+                            "in a code span")
+    for a in led["answers"]:
+        where = f"the answer to question {a['q']}"
+        parts.append((where, a["question"] + "\n\n" + a["answer"], a["answer"],
+                      answer_head(a) + "\n\n" + indent(a["answer"])))
+        if not same_print(a["question"], f"*{a['question']}*"):
+            problems.append(f"question {a['q']}: the question does not print as written inside "
+                            "the form's italic type; write a literal asterisk as `\\*` or "
+                            "set the term in a code span")
+    for name, key in (("the general comments", "general comments"),
+                      ("the section on what was not checked", "not checked")):
+        raw = led["sections"].get(key, "")
+        parts.append((name, raw, raw, raw))
+    for where, raw, body, built in parts:
         if not raw.strip():
             continue
-        for m in INTERNAL_FIELD.finditer(raw):
-            problems.append(f"{where}: the internal field `{m.group(1)}:` would print; move "
-                            "it into the field block under the heading, or cut it")
-        parser = TextOutsideCode()
-        parser.feed(md_to_html(raw))
-        text = SIG_STARS.sub("", "".join(parser.text))
+        for m in INTERNAL_FIELD.finditer(body):
+            problems.append(f"{where}: the line `{m.group(0).strip()}` reads as an internal "
+                            "field of the ledger and would print; move it into the field "
+                            "block under the heading, cut it, or reword the line")
+        for term in loose_stars(raw):
+            problems.append(f"{where}: the asterisk in `{term}` may print as italic type; set "
+                            "the term in a code span or write the asterisk as `\\*`")
+        # an asterisk written `\\*` is meant to print: it is no stray marker
+        text = SIG_STARS.sub("", printed(built.replace("\\*", "\u2217"), code=False))
         for marker, what in STRAY_MARKUP:
             if marker in text:
                 at = text.index(marker)
                 context = text[max(0, at - 30):at + 30].replace("\n", " ")
                 problems.append(f"{where}: {what} prints as `{marker}` (…{context}…)")
     return problems
+
+
+def errata_problems(root):
+    """Items of ERRATA.md that block the final form: one that is open and not marked
+    `finding-bearing: no`, and an `### E<n>.` item whose status cannot be read. A file
+    without `### ` headings is read as one item."""
+    path = os.path.join(root, "ERRATA.md")
+    if not os.path.isfile(path):
+        return []
+    text = iss.read_text(path)
+    chunks = re.split(r"(?m)^(?=### )", text) if re.search(r"(?m)^### ", text) else [text]
+    out = []
+    for chunk in chunks:
+        head = re.match(r"### +(.*)", chunk)
+        title = head.group(1).strip() if head else ""
+        item = re.match(r"E\d+\b", title)
+        status = corpus_rules.errata_field(chunk, "status")
+        if status == "closed" or corpus_rules.errata_field(chunk, "finding-bearing") == "no":
+            continue
+        name = item.group(0) if item else (title[:60] or "an item without a heading")
+        if status == "open":
+            out.append(f"ERRATA.md: {name} is open and finding-bearing; the verdict stage "
+                       "closes it before the form is final")
+        elif item:
+            out.append(f"ERRATA.md: {name} gives no `status: open | closed` and no "
+                       "`finding-bearing: no`, so it counts as open")
+    return out
 
 
 def finalize_problems(led, root):
@@ -473,6 +585,7 @@ def finalize_problems(led, root):
         cov = check_issue_coverage.main([led["path"]])
     if cov != 0:
         problems.append("the coverage gate fails (run check_issue_coverage.py)")
+    problems += errata_problems(root)
     man = os.path.join(root, "HANDOFF.manifest.json")
     depth = (led["meta"].get("depth") or "").strip().lower()
     if os.path.exists(man):

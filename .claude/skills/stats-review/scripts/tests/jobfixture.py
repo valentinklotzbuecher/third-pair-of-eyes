@@ -231,8 +231,8 @@ def make_job(root, ptype="sse", mode="none", npf="dat/calc.rds (saved simulation
           "element,product,protocol,sap,sse,registry,other,status,evidence\n"
           "primary endpoint,score at week 12 (p. 1),score at week 12 (s. 8),,,,,consistent,extracts\n")
     write(f"{ad}/arithmetic-checks.csv",
-          "id,location,quantity,printed,inputs,recomputed,method,script,result,note\n"
-          "A1,p. 1,randomised N,100,84 / 0.9,93.3,inflate,work/scripts/arith.R,match,\n")
+          "id,location,quantity,printed,inputs,recomputed,method,script,result,tolerance,note\n"
+          "A1,p. 1,randomised N,100,84 / 0.9,93.3,inflate,work/scripts/arith.R,match,,\n")
     write(f"{ad}/sensitivity-claims.csv",
           "claim,location,cited_exhibit,scenarios_covered,classification,evidence\n"
           "N is driven by the effect,p. 3,Table 4,all,SUPPORTED,work/logs/ss.log\n")

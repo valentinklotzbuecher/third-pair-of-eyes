@@ -31,6 +31,54 @@ Q_STATUS = ("answered", "partly answered", "cannot be answered from the material
 FIELD = re.compile(r"^([a-z][a-z-]*)\s*:\s*(.*?)\s*$", re.I)
 
 
+def read_text(path):
+    """A text file of the job, without a byte-order mark."""
+    with open(path, encoding="utf-8-sig", errors="replace") as fh:
+        return fh.read()
+
+
+def table_cells(line):
+    """The cells of one row of a pipe table, kept in step with `md_cells` in
+    stats-review/scripts/jobfiles.py: a pipe that is escaped (`\\|`) or stands inside
+    a code span belongs to its cell, and `\\|` reads as `|`."""
+    s = line.strip()
+    cells, cur, i, n, ticks = [], [], 0, len(s), 0
+    while i < n:
+        ch = s[i]
+        if ch == "\\" and s[i + 1:i + 2] == "|":
+            cur.append("|")
+            i += 2
+        elif ch == "`":
+            j = i
+            while j < n and s[j] == "`":
+                j += 1
+            run = j - i
+            if ticks == run:
+                ticks = 0
+            elif not ticks and re.search(r"(?<!`)`{%d}(?!`)" % run, s[j:]):
+                ticks = run                         # a span opens only where one closes
+            cur.append(s[i:j])
+            i = j
+        elif ch == "|" and not ticks:
+            cells.append("".join(cur))
+            cur = []
+            i += 1
+        else:
+            cur.append(ch)
+            i += 1
+    cells.append("".join(cur))
+    if len(cells) > 1 and s.startswith("|"):
+        cells = cells[1:]
+    if len(cells) > 1 and not cells[-1].strip():
+        cells = cells[:-1]
+    return [c.strip() for c in cells]
+
+
+# A field line of a finding or an answer in SYNTHESIS.md (`where:`, `bears on:`,
+# `status:`), at the start of a line, as a list item or set in bold too.
+FINDING_FIELD = r"(?im)^\s*(?:[-*+]\s+)?[*_`]*%s[*_`]*\s*:[*_`\s]*(.+?)[*_`\s]*$"
+
+
 def sha256_file(path):
     h = hashlib.sha256()
     with open(path, "rb") as fh:
@@ -54,11 +102,14 @@ def split_front_matter(text):
     return meta, body
 
 
+FENCE = ("```", "~~~")
+
+
 def h2_sections(body):
     """{lowercased title: text} for every `## ` section (fences respected)."""
     out, title, buf, fence = {}, None, [], False
     for line in body.split("\n"):
-        if line.lstrip().startswith("```"):
+        if line.lstrip().startswith(FENCE):
             fence = not fence
         m = None if fence else re.match(r"^##\s+(.*?)\s*$", line)
         if m:
@@ -73,10 +124,13 @@ def h2_sections(body):
 
 
 def h3_blocks(text):
-    """[(heading, [lines])] for every `### ` block in a section."""
-    blocks, head, buf = [], None, []
+    """[(heading, [lines])] for every `### ` block in a section (fences respected: a
+    `###` in quoted output opens no block)."""
+    blocks, head, buf, fence = [], None, [], False
     for line in text.split("\n"):
-        m = re.match(r"^###\s+(.*?)\s*$", line)
+        if line.lstrip().startswith(FENCE):
+            fence = not fence
+        m = None if fence else re.match(r"^###\s+(.*?)\s*$", line)
         if m:
             if head is not None:
                 blocks.append((head, buf))
@@ -103,7 +157,7 @@ def parse_fields(lines, names):
 
 
 def read_issues(path):
-    text = open(path, encoding="utf-8").read()
+    text = read_text(path)
     meta, body = split_front_matter(text)
     secs = h2_sections(body)
     issues = []
@@ -132,14 +186,14 @@ def read_issues(path):
 
 def read_synthesis(path):
     """Statement rows, cross-cutting (G) and finding (F) blocks, question (Q) blocks."""
-    text = open(path, encoding="utf-8").read()
+    text = read_text(path)
     _, body = split_front_matter(text)
     secs = h2_sections(body)
     rows = []
     for line in secs.get("statement ledger", "").split("\n"):
         if not line.strip().startswith("|"):
             continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        cells = table_cells(line)
         if not cells or cells[0].lower().startswith("statement") or set(cells[0]) <= set("-: "):
             continue
         idm = re.search(r"\b(ST\d+)\b[^|]*$", cells[0])
@@ -147,7 +201,7 @@ def read_synthesis(path):
     header = None
     for line in secs.get("statement ledger", "").split("\n"):
         if line.strip().startswith("|") and "holds" in line.lower():
-            header = [c.strip().lower() for c in line.strip().strip("|").split("|")]
+            header = [c.lower() for c in table_cells(line)]
             break
     if header:
         for r in rows:
@@ -162,8 +216,8 @@ def read_synthesis(path):
             if not m:
                 continue
             joined = "\n".join(lines)
-            where = re.search(r"(?im)^where:\s*(.+?)\s*$", joined)
-            bears = re.search(r"(?im)^bears on:\s*(.+?)\s*$", joined)
+            where = re.search(FINDING_FIELD % "where", joined)
+            bears = re.search(FINDING_FIELD % "bears on", joined)
             blocks[m.group(1)] = {"title": m.group(2), "where": where.group(1).lower() if where else None,
                                   "bears_on": bears.group(1) if bears else "",
                                   "statements": re.findall(r"\bST\d+\b", bears.group(1) if bears else "")}
@@ -171,7 +225,7 @@ def read_synthesis(path):
     for head, lines in h3_blocks(secs.get("answers to the assignment questions", "")):
         m = re.match(r"^Q(\d+)\.\s+(.*)$", head)
         if m:
-            st = re.search(r"(?im)^status:\s*(.+?)\s*$", "\n".join(lines))
+            st = re.search(FINDING_FIELD % "status", "\n".join(lines))
             questions.append({"q": int(m.group(1)), "question": m.group(2),
                               "status": st.group(1).lower() if st else None})
     header_line = next((ln.strip() for ln in body.split("\n") if ln.strip().startswith("Verification:")), "")
@@ -258,7 +312,7 @@ def dispositions_template(led):
 
 def read_dispositions(path):
     """{label: {"decision", "reason", "title"}} plus the reviewer and date fields."""
-    lines = open(path, encoding="utf-8").read().split("\n")
+    lines = read_text(path).split("\n")
     out, meta = {}, {}
     for k, line in enumerate(lines):
         fm = re.match(r"^(reviewer|date)\s*:\s*(.*?)\s*$", line)
@@ -319,9 +373,12 @@ def decision(issues, answers=()):
     ]
 
 
+GATE_LINE = re.compile(r"(?im)^[ \t>*_`-]*gate[*_`]*[ \t]*:.*?sha256:[ \t`]*([0-9a-f]{12,64})\b")
+
+
 def gate_record_ok(path, sha):
-    """True when `path` carries a `gate: … sha256:<first 12>` line for this ledger."""
+    """True when `path` carries a `gate: … sha256:<hash>` line for this ledger: the
+    first 12 characters of the ledger's hash, or more of it up to the whole."""
     if not os.path.exists(path):
         return False
-    text = open(path, encoding="utf-8").read()
-    return bool(re.search(rf"(?im)^gate:.*sha256:{sha[:12]}\b", text))
+    return any(sha.startswith(m.group(1).lower()) for m in GATE_LINE.finditer(read_text(path)))

@@ -369,7 +369,8 @@ def test_render_reports_what_would_print_wrongly(tmp_path, capsys):
     j = make(tmp_path, issues=bad)
     assert render_review.main([f"{j}/ISSUES.md"]) == 0
     out = capsys.readouterr().out
-    assert "RENDER Minor 1: the internal field `sources:` would print" in out
+    assert ("RENDER Minor 1: the line `sources:` reads as an internal field of the ledger "
+            "and would print") in out
     assert "RENDER Minor 1: an unclosed bold marker prints as `**`" in out
     assert "RENDER the section on what was not checked: a broken link prints as `](`" in out
     assert "unclosed code span" not in out          # the code span is closed
@@ -501,3 +502,139 @@ def test_check_dispositions(tmp_path, capsys):
     assert check_dispositions.main([p]) == 1 and "the issues changed" in capsys.readouterr().out
     write(p, filled + "- Major 9: kept\n")
     assert check_dispositions.main([p]) == 1 and "Major 9 is not an issue" in capsys.readouterr().out
+
+
+def problems(tmp_path, issues):
+    j = make(tmp_path, issues=issues)
+    return render_review.render_problems(iss.read_issues(f"{j}/ISSUES.md"))
+
+
+def test_an_internal_field_is_found_whatever_its_case_or_markup(tmp_path):
+    bad = ISSUES.replace("The caption says 0.58; the text and code use 0.57.",
+                         "The caption says 0.58; the text and code use 0.57.\n\n"
+                         "Severity: Minor\n- **Sources**: work/logs/caption.log")
+    got = problems(tmp_path, bad)
+    assert any("Minor 1: the line `Severity:` reads as an internal field" in g for g in got)
+    assert any("Minor 1: the line `- **Sources**:` reads as an internal field" in g for g in got)
+    assert len(got) == 2
+
+
+def test_a_title_and_a_question_are_checked_as_the_form_prints_them(tmp_path):
+    bad = ISSUES.replace("### 3. A figure caption shows 0.58",
+                         "### 3. A figure caption marks 0.58 with *")
+    bad = bad.replace("### Q2. What about competing risks?",
+                      "### Q2. Is the arm*visit term specified?")
+    bad = bad.replace("location: Figure 1 caption, p. 4", "location: Figure 1 caption, `p. 4")
+    got = problems(tmp_path, bad)
+    assert any(g.startswith("Minor 1: the title does not print as written inside the form's "
+                            "bold type") for g in got)
+    assert any(g.startswith("question 2: the question does not print as written inside the "
+                            "form's italic type") for g in got)
+    assert any(g.startswith("Minor 1: an unclosed code span prints as") for g in got)
+    # written as the messages say, all three print
+    good = bad.replace("with *", "with `*`").replace("arm*visit", "arm\\*visit")
+    good = good.replace("`p. 4", "p. 4")
+    assert problems(tmp_path / "good", good) == []
+    j = str(tmp_path / "good")
+    render_review.main([f"{j}/ISSUES.md"])
+    page = open(f"{j}/CONSISTENCY_REVIEW.html", encoding="utf-8").read()
+    assert "<em>Is the arm*visit term specified?</em>" in page
+    assert "<strong>A figure caption marks 0.58 with <code>*</code></strong>" in page
+
+
+def test_an_asterisk_between_words_is_reported_outside_code(tmp_path):
+    body = "The caption says 0.58; the text and code use 0.57."
+    bad = ISSUES.replace(body, "The model holds arm*visit and site*visit, and 2*SE is used.")
+    got = problems(tmp_path, bad)
+    assert sorted(g.split("`")[1] for g in got) == ["2*SE", "arm*visit", "site*visit"]
+    assert all(g.startswith("Minor 1: the asterisk in") for g in got)
+    for n, fine in enumerate((
+            "The model holds `arm*visit` and `site*visit`.",
+            "The model holds arm\\*visit and site\\*visit.",
+            "The analysis is **pre**specified and the *p*-value is 0.03.",
+            "The values 0.004** and 0.03* carry stars (\\* p < 0.05, \\*\\* p < 0.01).")):
+        assert problems(tmp_path / str(n), ISSUES.replace(body, fine)) == [], fine
+
+
+def test_built_in_converter_keeps_stars_and_code(tmp_path):
+    page = render_review.simple_md("The values 0.004** and 0.03** differ; * p < 0.05 and * p < 0.01.")
+    assert "<strong>" not in page and "<em>" not in page
+    assert "0.004** and 0.03** differ; * p &lt; 0.05 and * p &lt; 0.01." in page
+    page = render_review.simple_md("Call `f(**kwargs)` and `g(**more)`; a literal \\* stays.")
+    assert "<code>f(**kwargs)</code> and <code>g(**more)</code>; a literal * stays." in page
+    page = render_review.simple_md("**Bold with *italics* inside** and `x < y`.")
+    assert "<strong>Bold with <em>italics</em> inside</strong> and <code>x &lt; y</code>." in page
+    page = render_review.simple_md("| a | b |\n|---|---|\n| `x \\|> f()` | Pr(>\\|t\\|) |\n")
+    assert "<td><code>x \\|> f()</code></td><td>Pr(&gt;|t|)</td>" in page or \
+        "<td><code>x |&gt; f()</code></td><td>Pr(&gt;|t|)</td>" in page
+
+
+def test_finalize_refuses_on_an_open_finding_bearing_erratum(tmp_path, capsys):
+    j = make(tmp_path)
+    gates(j)
+    errata = ("# Errata\n\n### E1. The recomputation log names the wrong seed\n"
+              "status: closed\nfinding-bearing: no\n\n"
+              "### E2. The power in the synthesis differs from the log\n"
+              "- **status:** open\n- **finding-bearing:** yes\n")
+    write(f"{j}/ERRATA.md", errata)
+    assert render_review.main([f"{j}/ISSUES.md", "--finalize"]) == 1
+    out = capsys.readouterr().out
+    assert "REFUSED ERRATA.md: E2 is open and finding-bearing" in out and "E1" not in out
+    assert render_review.main([f"{j}/ISSUES.md"]) == 0              # the preview still renders
+    assert "E2 is open and finding-bearing" in open(f"{j}/CONSISTENCY_REVIEW.md",
+                                                    encoding="utf-8").read()
+    capsys.readouterr()
+    # an item whose status cannot be read counts as open
+    write(f"{j}/ERRATA.md", errata.replace("- **status:** open\n", ""))
+    assert render_review.main([f"{j}/ISSUES.md", "--finalize"]) == 1
+    assert "E2 gives no `status: open | closed`" in capsys.readouterr().out
+    # open and not finding-bearing, or closed: the form is final
+    write(f"{j}/ERRATA.md", errata.replace("- **finding-bearing:** yes", "finding-bearing: no"))
+    assert render_review.main([f"{j}/ISSUES.md", "--finalize"]) == 0, capsys.readouterr().out
+    write(f"{j}/ERRATA.md", errata.replace("- **status:** open", "status: closed"))
+    assert render_review.main([f"{j}/ISSUES.md", "--finalize"]) == 0, capsys.readouterr().out
+
+
+def test_gate_record_may_carry_more_of_the_hash(tmp_path):
+    j = make(tmp_path)
+    sha = iss.sha256_file(f"{j}/ISSUES.md")
+    for line, ok in ((f"gate: operator — 2026-10-27 — sha256:{sha}", True),
+                     (f"- **gate:** fresh-context — 2026-10-27 — sha256:`{sha[:16]}`", True),
+                     (f"gate: operator — 2026-10-27 — sha256:{sha[:11]}", False),
+                     (f"gate: operator — 2026-10-27 — sha256:{'0' * 64}", False)):
+        write(f"{j}/work/digest/verify-pass.md", "Read.\n\n" + line + "\n")
+        assert iss.gate_record_ok(f"{j}/work/digest/verify-pass.md", sha) is ok, line
+
+
+def test_table_cells_are_split_as_the_job_gate_splits_them():
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "stats-review", "scripts"))
+    import jobfiles
+    for row in ("| ST01 | text: 0.40; code: `p0 <- dat \\|> pull(rate)` | holds |",
+                "| a | Pr(>\\|t\\|) = 0.03 | c |", "| a | `abs(d) | flag` | c |", "| a | b | |",
+                "a | b", "| lone ` tick | b |", "|||", "| a |"):
+        assert iss.table_cells(row) == jobfiles.md_cells(row), row
+
+
+def test_synthesis_is_read_with_pipes_in_cells_and_marked_up_fields(tmp_path):
+    j = make(tmp_path)
+    text = SYNTHESIS.replace('"N = 100 gives 80% power"', '"N = 100 gives 80% power, Pr(>\\|t\\|) < 0.05"')
+    text = text.replace("bears on: the randomised N (ST02)\nwhere: text and code",
+                        "- **bears on:** the randomised N (ST02)\n- **where**: text and code")
+    text = text.replace("basis: ST01\nstatus: answered", "basis: ST01\n**status:** answered")
+    with open(f"{j}/SYNTHESIS.md", "w", encoding="utf-8-sig") as fh:
+        fh.write(text)
+    syn = iss.read_synthesis(f"{j}/SYNTHESIS.md")
+    assert {r["id"]: (r["holds"], r["ground"]) for r in syn["rows"]}["ST01"] == ("holds", "none")
+    assert syn["blocks"]["F2"]["where"] == "text and code"
+    assert syn["blocks"]["F2"]["statements"] == ["ST02"]
+    assert syn["questions"][0]["status"] == "answered"
+
+
+def test_a_heading_mark_in_quoted_output_opens_no_issue(tmp_path):
+    quoted = ("The log prints the wrong arm:\n\n~~~\n### arm B\n## n = 50\n~~~\n\n"
+              "The caption says 0.58; the text and code use 0.57.")
+    j = make(tmp_path, issues=ISSUES.replace("The caption says 0.58; the text and code use 0.57.",
+                                             quoted))
+    led = iss.read_issues(f"{j}/ISSUES.md")
+    assert [i["number"] for i in led["issues"]] == [1, 2, 3]
+    assert "### arm B" in led["issues"][2]["body"] and len(led["answers"]) == 2

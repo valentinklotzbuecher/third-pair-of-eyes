@@ -109,12 +109,59 @@ class SpecDriftTest(unittest.TestCase):
         self.assertIn("blank", r.stdout)
         self.dispose({"R004": "done: missing.md", "R005": "na:"})
         out = self.run_drift().stdout
-        self.assertIn("path(s) not found", out)
+        self.assertIn("not a file in the job: missing.md", out)
         self.assertIn("needs a reason", out)
         (self.job / "review").mkdir()
         (self.job / "review/stress-REPORT.md").write_text("x\n")
         self.dispose({"R004": "na: old layout mapped per audit rules",
                       "R005": "done: review/stress-REPORT.md"})
+        r = self.run_drift()
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_intake_date_is_read_whatever_stands_around_it(self):
+        for line in ("- **Intake date:** `2026-10-08`", "| Intake date | 2026-10-08 |",
+                     "Intake date — 2026-10-08", "**Run started**: 2026-10-08"):
+            (self.job / "00_INTAKE.md").write_text(f"- **Suite version:** `0.6`\n{line}\n",
+                                                   encoding="utf-8")
+            r = self.run_drift("--write")
+            self.assertIn("suite version 0.6, started 2026-10-08", r.stdout, line)
+            self.assertEqual(self.ids(), ["R005"], line)
+
+    def test_a_date_that_is_no_date_is_noted_and_not_used(self):
+        (self.job / "00_INTAKE.md").write_text("Suite version: 0.6\nIntake date: 2026-10-32\n")
+        r = self.run_drift("--write")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("gives the intake date as 2026-10-32, which is not a date", r.stdout)
+        self.assertEqual(self.ids(), [])              # as for a run that recorded no date
+        r = self.run_drift("--write", "--run-date", "2026-13-01")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("is not a date (YYYY-MM-DD)", r.stdout)
+        self.assertEqual(r.stderr, "")
+
+    def test_done_names_a_file_inside_the_job(self):
+        (self.job / "00_INTAKE.md").write_text("Suite version: 0.4\n")
+        self.run_drift("--write")
+        (self.job / "review").mkdir()
+        (self.job / "review/stress-REPORT.md").write_text("x\n")
+        (self.job.parent / "outside.md").write_text("x\n")
+        for bad in ("done: ../outside.md", f"done: {self.job.parent}/outside.md",
+                    "done: review", "done: ."):
+            self.dispose({"R004": "na: mapped", "R005": bad})
+            r = self.run_drift()
+            self.assertEqual(r.returncode, 1, bad)
+            self.assertIn("not a file in the job", r.stdout, bad)
+        for good in ("done: `review/stress-REPORT.md`", "done: review/stress-REPORT.md:1-3",
+                     "done: review/stress-REPORT.md#findings; review/stress-REPORT.md:1"):
+            self.dispose({"R005": good})
+            r = self.run_drift()
+            self.assertEqual(r.returncode, 0, good + r.stdout)
+
+    def test_a_worklist_saved_with_a_byte_order_mark_is_read(self):
+        (self.job / "00_INTAKE.md").write_text("Suite version: 0.4\n")
+        self.run_drift("--write")
+        self.dispose({"R004": "na: mapped", "R005": "na: no stress stage in this suite"})
+        p = self.job / "spec-drift.csv"
+        p.write_text(p.read_text(encoding="utf-8"), encoding="utf-8-sig")
         r = self.run_drift()
         self.assertEqual(r.returncode, 0, r.stdout)
 

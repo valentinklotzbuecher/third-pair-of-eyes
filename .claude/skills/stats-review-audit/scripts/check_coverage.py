@@ -12,12 +12,15 @@ with a reason in coverage-na.csv (`ref,reason`):
    text (review/extracts/ dumps of 01_product PDFs, else pdftotext of the PDFs in
    01_product/) must be named in a ledger (analysis/**.csv) — the arithmetic checks,
    specification map, sensitivity claims, consistency matrix, manifest, results or
-   statement ledger. Named only in a report: WARN (confirm it was checked). Logged
+   statement ledger. A number keeps its parts: `Table 14.2.1` is not `Table 14` and
+   not `Table 14.2.2`. Named only in a report: WARN (confirm it was checked). Logged
    is not checked: a table or figure whose ledger rows record it only as unexamined
    (a `state`, `status`, `result` or `classification` cell that reads NOT_RUN,
-   INTERIM, not run, not checked, skipped, pending, TODO or unchecked) while no row
-   gives it another state FAILs. A row that names it and records no state counts
-   for neither.
+   INTERIM, not run, not checked, not tested, untested, skipped, pending, TODO or
+   unchecked) while no row of a check gives it another state FAILs. A row that names
+   it and records no state counts for neither. Nor does a row under
+   analysis/statements/ with another state: a statement or an answer that cites a
+   table is not a check of it.
 2. SOURCE SURFACE. Every R chunk of the product's Quarto source (by label, or
    `chunk@<line>` when unlabelled) must be named in the specification map, a ledger,
    a report or a log under work/logs/: a chunk never named was never read.
@@ -43,14 +46,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "stats-review", "scripts"))
 import jobfiles as jf  # noqa: E402
 
-REF = re.compile(r"\b(Table|Figure|Fig\.)\s+((?:[A-Z]\.?)?\d+[A-Za-z]?)\b")
+REF = re.compile(r"\b(Table|Figure|Fig\.)\s+((?:[A-Z]\.?)?\d+(?:\.\d+)*[A-Za-z]?)\b")
 CHUNK_OPEN = re.compile(r"^\s*```+\s*\{\s*r\b([^}]*)\}\s*$", re.I)
 CHUNK_CLOSE = re.compile(r"^\s*```+\s*$")
 LABEL_OPT = re.compile(r"^\s*#\|\s*label\s*:\s*(\S+)")
 STATE_COLS = ("state", "status", "result", "classification")
 UNCHECKED = re.compile(
-    r"\bnot[\s_-]+(?:yet[\s_-]+)?(?:run|done|checked|assessed|examined|audited|attempted)\b"
-    r"|\bINTERIM\b|\bskipped\b|\bpending\b|\bTODO\b|\bunchecked\b", re.I)
+    r"\bnot[\s_-]+(?:yet[\s_-]+)?(?:run|done|checked|tested|assessed|examined|audited|attempted)\b"
+    r"|\bINTERIM\b|\bskipped\b|\bpending\b|\bTODO\b|\bunchecked\b|\buntested\b|\bunexamined\b",
+    re.I)
+# Ledgers of statements and answers: a row there cites a table or figure, it does not
+# check one, so its state can leave the item unexamined but never resolves it.
+CITING_LEDGERS = "analysis/statements/"
 
 
 def product_text(root):
@@ -67,9 +74,13 @@ def product_text(root):
     return "\n".join(texts)
 
 
+LETTER_DOT = re.compile(r"^([A-Za-z])\.")
+
+
 def norm_ref(kind, ident):
+    """`Table A.1` and `Table A1` are one table; the dots of `Table 14.2.1` stay."""
     kind = "Figure" if kind.lower().startswith("fig") else "Table"
-    return f"{kind} {ident.replace('.', '')}"
+    return kind + " " + LETTER_DOT.sub(lambda m: m.group(1), ident)
 
 
 def printed_refs(text):
@@ -108,19 +119,19 @@ def corpus(root, pattern_dirs):
     for pat in pattern_dirs:
         for p in glob.glob(os.path.join(root, pat), recursive=True):
             if os.path.isfile(p):
-                out[os.path.relpath(p, root)] = open(p, encoding="utf-8", errors="replace").read()
+                out[os.path.relpath(p, root)] = jf.read_text(p)
     return out
 
 
 def ref_pattern(ref):
     kind, ident = (ref.split(" ", 1) + [""])[:2] if ref.startswith(("Table ", "Figure ")) else (None, None)
     if kind:
-        pats = [rf"\b{kind}\s*{re.escape(ident)}\b"]
-        if kind == "Figure":
-            pats.append(rf"\bFig\.?\s*{re.escape(ident)}\b")
-        if kind == "Table":
-            pats.append(rf"\bTab\.?\s*{re.escape(ident)}\b")
-        return re.compile("|".join(pats), re.I)
+        lettered = re.match(r"^([A-Za-z])(\d.*)$", ident)
+        body = (re.escape(lettered.group(1)) + r"\.?" + re.escape(lettered.group(2))
+                if lettered else re.escape(ident))
+        word = r"(?:Figure|Fig\.?)" if kind == "Figure" else r"(?:Table|Tab\.?)"
+        # no further part of the number may follow: `Table 14` is not in `Table 14.2`
+        return re.compile(rf"\b{word}\s*{body}(?!\w|\.\d)", re.I)
     return re.compile(rf"(?<![A-Za-z0-9_-]){re.escape(ref)}(?![A-Za-z0-9_-])")
 
 
@@ -131,22 +142,23 @@ def mentioned(ref, texts):
 
 def only_logged(ref, ledgers):
     """True when the ledger rows that name `ref` record it only as unexamined: at least
-    one row's state cell says so and no row gives it another state."""
+    one row's state cell says so and no row of a check gives it another state."""
     rx = ref_pattern(ref)
     unchecked = resolved = False
-    for text in ledgers.values():
+    for path, text in ledgers.items():
         rows = [r for r in csv.reader(io.StringIO(text)) if r]
         if not rows:
             continue
         head = [h.strip().lower() for h in rows[0]]
         cols = [i for i, h in enumerate(head) if h in STATE_COLS]
+        citing = path.replace(os.sep, "/").startswith(CITING_LEDGERS)
         for r in rows[1:]:
             if not rx.search(", ".join(r)):
                 continue
             states = [r[i].strip() for i in cols if i < len(r) and r[i].strip()]
             if any(UNCHECKED.search(s) for s in states):
                 unchecked = True
-            elif states:
+            elif states and not citing:
                 resolved = True
     return unchecked and not resolved
 
@@ -170,8 +182,9 @@ def chunk_mentioned(c, texts):
 def load_na(path):
     if not os.path.exists(path):
         return {}
-    with open(path, newline="", encoding="utf-8") as fh:
-        return {r["ref"].strip(): r.get("reason", "").strip() for r in csv.DictReader(fh)}
+    with open(path, newline="", encoding="utf-8-sig") as fh:
+        return {(r.get("ref") or "").strip(): (r.get("reason") or "").strip()
+                for r in csv.DictReader(fh)}
 
 
 def main(argv=None):

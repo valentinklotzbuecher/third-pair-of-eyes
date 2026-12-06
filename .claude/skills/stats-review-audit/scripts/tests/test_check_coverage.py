@@ -140,3 +140,56 @@ def test_a_row_without_a_state_neither_resolves_nor_fails(tmp_path, capsys):
     assert "printed Figure 2: logged but never checked" in capsys.readouterr().out
     write(f"{j}/coverage-na.csv", "ref,reason\nFigure 2,decorative copy of Figure 1\n")
     assert check_coverage.main(["--root", j]) == 0, capsys.readouterr().out
+
+
+def test_a_statement_that_cites_a_figure_is_not_a_check_of_it(tmp_path, capsys):
+    j = make(tmp_path)
+    write(f"{j}/review/extracts/01_product_p.txt", "Table 1 Table 2 Figure 1 Figure 2\n")
+    man = f"{j}/analysis/code-and-data/battery-manifest.csv"
+    write(man, MANIFEST_HEAD + "B7,curve,reproduce Figure 2,as printed,none,NA,NA,NOT_RUN,"
+                               "clean,verdict-bearing,\n")
+    write(f"{j}/analysis/statements/statement-ledger.csv",
+          "row_id,statement,status\nST04,the curve in Figure 2 crosses 80%,final\n")
+    write(f"{j}/analysis/statements/questions.csv",
+          "id,question,answer,status\nQ1,Is Figure 2 right?,yes,answered\n")
+    assert check_coverage.main(["--root", j]) == 1
+    assert "printed Figure 2: logged but never checked" in capsys.readouterr().out
+    write(f"{j}/analysis/code-and-data/results.csv",
+          "spec_id,quantity,value,result\nB7,Figure 2 crossing,81.2,reproduced\n")
+    assert check_coverage.main(["--root", j]) == 0, capsys.readouterr().out
+
+
+def test_untested_reads_as_unexamined(tmp_path, capsys):
+    j = make(tmp_path)
+    write(f"{j}/review/extracts/01_product_p.txt", "Table 1 Table 2 Figure 1 Figure 2\n")
+    write(f"{j}/analysis/code-and-data/spec-map.csv",
+          open(f"{j}/analysis/code-and-data/spec-map.csv", encoding="utf-8").read().replace(
+              "printed_ref,element,code_ref", "printed_ref,element,code_ref,classification")
+          + "Figure 2,curve,p.qmd:9,untested\n")
+    assert check_coverage.main(["--root", j]) == 1
+    assert "printed Figure 2: logged but never checked" in capsys.readouterr().out
+
+
+def test_a_numbered_table_keeps_every_part_of_its_number(tmp_path, capsys):
+    j = make(tmp_path)
+    write(f"{j}/review/extracts/01_product_p.txt",
+          "Table 1 Table 2 Figure 1\nTable 14.2.1 Demographics\nTable 14.2.2 Baseline\n"
+          "Table A.1 Codes\n")
+    arith = f"{j}/analysis/document/arithmetic-checks.csv"
+    write(arith, open(arith, encoding="utf-8").read()
+          + "A3,Table 14.2.1 row 2,n\nA4,Table A1,codes\nA5,Table 14,total\n")
+    assert check_coverage.main(["--root", j]) == 1
+    out = capsys.readouterr().out
+    assert "printed Table 14.2.2: named in no ledger or report" in out
+    r = rows(j)
+    assert r[("printed", "Table 14.2.1")]["status"] == "OK"
+    assert r[("printed", "Table A1")]["status"] == "OK"
+    assert ("printed", "Table 14") not in r
+
+
+def test_rulings_saved_with_a_byte_order_mark_are_read(tmp_path, capsys):
+    j = make(tmp_path, covered=False)
+    with open(f"{j}/coverage-na.csv", "w", encoding="utf-8-sig") as fh:
+        fh.write("ref,reason\nTable 2,an empty shell\nsetup,library loading only\n"
+                 "chunk@14,trivial\ndat/calc.rds,in the simulation module report\n")
+    assert check_coverage.main(["--root", j]) == 0, capsys.readouterr().out

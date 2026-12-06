@@ -11,7 +11,7 @@ import pytest  # noqa: E402
 import check_job  # noqa: E402
 import jobfiles as jf  # noqa: E402
 import new_job  # noqa: E402
-from jobfixture import make_job, write  # noqa: E402
+from jobfixture import CHAIN_MAP, make_job, write  # noqa: E402
 
 
 @pytest.fixture
@@ -42,6 +42,24 @@ def test_intake_without_a_date_warns(job, capsys):
     edit(os.path.join(job, "00_INTAKE.md"), "Intake date: 2026-01-10\n", "")
     code, out = gate(job, "intake", capsys)
     assert code == 0 and "records no `Intake date: <yyyy-mm-dd>`" in out
+
+
+@pytest.mark.parametrize("line", [
+    "Intake date: `2026-01-10`", "**Intake date:** 2026-01-10", "| Intake date | 2026-01-10 |",
+    "- Intake date — 2026-01-10", "Run started: 2026-01-10"])
+def test_intake_date_is_read_whatever_stands_around_it(job, capsys, line):
+    """The gate and the audit read the line through one pattern (jobfiles)."""
+    p = os.path.join(job, "00_INTAKE.md")
+    edit(p, "Intake date: 2026-01-10", line)
+    code, out = gate(job, "intake", capsys)
+    assert code == 0 and "WARN" not in out, out
+    assert str(jf.intake_date(open(p, encoding="utf-8").read())[0]) == "2026-01-10"
+
+
+def test_intake_date_that_is_no_date_warns(job, capsys):
+    edit(os.path.join(job, "00_INTAKE.md"), "Intake date: 2026-01-10", "Intake date: 2026-11-31")
+    code, out = gate(job, "intake", capsys)
+    assert code == 0 and "gives the intake date as 2026-11-31, which is not a date" in out
 
 
 def test_header_only_ledger_fails(job, capsys):
@@ -132,7 +150,14 @@ def test_manifest_needs_the_variant_columns(job, capsys):
 def test_variant_class_enum(job, capsys):
     edit(os.path.join(job, MANIFEST), "baseline,,,", "worst case,,,")
     code, out = gate(job, "code-and-data", capsys)
-    assert code == 1 and "variant_class = 'worst case'" in out
+    assert code == 1 and "variant_class = 'worst case'" in out and "or blank." in out
+
+
+def test_na_reads_as_blank_in_the_variant_columns(job, capsys):
+    """R writes a missing cell as NA."""
+    edit(os.path.join(job, MANIFEST), "verdict-bearing,,,,\n", "verdict-bearing,NA,NA,NA,NA\n")
+    code, out = gate(job, "code-and-data", capsys)
+    assert code == 0, out
 
 
 def test_stack_needs_two_parents_in_the_manifest(job, capsys):
@@ -142,9 +167,24 @@ def test_stack_needs_two_parents_in_the_manifest(job, capsys):
     with_variants(job, "B6,N,N at all three,closed form,none,work/logs/ss.log,NA,done,clean,"
                        "verdict-bearing,stacked,B5;B9;B6,,\n")
     code, out = gate(job, "code-and-data", capsys)
-    assert "stacked_from names B5, itself `stacked`" in out
+    assert "stacked_from names B5, whose variant_class is stacked" in out
     assert "stacked_from names B9, which is not a row" in out
     assert "stacked_from names the row itself" in out
+
+
+def test_stack_parents_each_make_one_change(job, capsys):
+    """The baseline and an unclassed check change nothing; a correction may be one
+    of a stack's changes."""
+    with_variants(job, VARIANT_ROWS.replace("stacked,B3;B4,", "stacked,B1;B2;B4,"))
+    code, out = gate(job, "code-and-data", capsys)
+    assert code == 1
+    assert "stacked_from names B1, whose variant_class is baseline" in out
+    assert "stacked_from names B2, whose variant_class is blank" in out
+    edit(os.path.join(job, MANIFEST), "stacked,B1;B2;B4,", "stacked,B3;B4,")
+    edit(os.path.join(job, MANIFEST), "verdict-bearing,single_change,,sd-range,",
+         "verdict-bearing,correction,,,")
+    code, out = gate(job, "code-and-data", capsys)
+    assert code == 0, out
 
 
 def test_stack_that_ran_needs_its_single_changes_run(job, capsys):
@@ -237,7 +277,56 @@ def test_tested_joint_needs_existing_evidence(job, capsys):
     assert code == 1 and "names no path in the job tree" in out
     edit(p, "| ST01 | the recomputation |", "| ST01 | work/logs/absent.log |")
     code, out = gate(job, "statements", capsys)
-    assert code == 1 and "none of its evidence exists" in out
+    assert code == 1 and "none of its evidence is a file in the job" in out
+    edit(p, "| ST01 | work/logs/absent.log |", "| ST01 | work/logs/ |")     # a folder is no check
+    code, out = gate(job, "statements", capsys)
+    assert code == 1 and "none of its evidence is a file in the job (work/logs)" in out
+
+
+def test_chain_map_cells_may_hold_pipes(job, capsys):
+    """R's pipe, a model formula, an absolute value: escaped or in a code span, a pipe
+    belongs to its cell and shifts no column."""
+    p = os.path.join(job, "analysis/statements/chain-map.md")
+    for found in ("text: 0.40; code: `p0 <- dat \\|> pull(rate)`", "`abs(d) | flag`",
+                  "`y ~ arm + (1 \\| centre)` in the code", "Pr(>\\|t\\|) = 0.03"):
+        write(p, CHAIN_MAP.replace("0.40 in the text and in the code", found))
+        code, out = gate(job, "statements", capsys)
+        assert code == 0 and "WARN" not in out, (found, out)
+
+
+def test_chain_map_stub_forms(job, capsys):
+    p = os.path.join(job, "analysis/statements/chain-map.md")
+    for stub in ("**Status:** NOT_APPLICABLE — a listing; one link",
+                 "`Status: NOT_APPLICABLE — a listing; one link`",
+                 "Status: NOT_APPLICABLE: a listing; one link",
+                 "\ufeffStatus: NOT_APPLICABLE — a listing; one link"):
+        write(p, stub + "\n")
+        code, out = gate(job, "statements", capsys)
+        assert code == 0, (stub, out)
+    for stub in ("Status: NOT_APPLICABLE\n\n---\n", "Status: NOT_APPLICABLE\n\n- a listing\n"):
+        write(p, stub)                           # the reason stands on the line itself
+        code, out = gate(job, "statements", capsys)
+        assert code == 1 and "gives no reason" in out, stub
+
+
+def test_chain_map_assessment_must_say_something(job, capsys):
+    p = os.path.join(job, "analysis/statements/chain-map.md")
+    head, _ = CHAIN_MAP.split("## Joined-up assessment")
+    for title in ("## Joined-up assessment", "## Joined-Up Assessment", "## Joined-up assessment ##"):
+        write(p, head + title + "\n")
+        code, out = gate(job, "statements", capsys)
+        assert code == 1 and "the joined-up assessment is empty" in out, title
+    write(p, "\ufeff" + CHAIN_MAP)               # a byte-order mark hides no heading
+    assert gate(job, "statements", capsys)[0] == 0
+
+
+def test_row_that_holds_on_an_untested_joint_warns(job, capsys):
+    p = os.path.join(job, "analysis/statements/chain-map.md")
+    edit(p, "| descriptive | untested | ST02 |", "| descriptive | untested | ST01, ST02 |")
+    code, out = gate(job, "statements", capsys)
+    assert code == 0 and "WARN S4" in out
+    assert "ST01 is settled on the untested joint J2" in out
+    assert "ST02 is settled" not in out          # other evidence already removes that row
 
 
 def test_diverging_joint_names_a_ledger_row(job, capsys):
@@ -347,7 +436,44 @@ def test_moved_row_must_name_its_evidence(job, capsys):
     edit(p, HELD_ROW,
          "| primary | narrower | reach | 100 gives 80% at the stated rate | — | — | settled |")
     code, out = gate(job, "verdict", capsys)
-    assert code == 1 and "moves from 'holds' to 'narrower'" in out
+    assert code == 1 and "ST01 moves from 'holds', ground 'none', to 'narrower', ground 'reach'" in out
+
+
+def test_a_move_of_ground_alone_names_its_evidence(job, capsys):
+    """The header's first number counts errors: a reach turned into one is a move."""
+    p = os.path.join(job, "SYNTHESIS.md")
+    edit(p, HEADER_COUNTS, "1 error (1 not established, 0 narrower) · 0 reach (0 not "
+                           "established, 0 narrower) · 1 hold")
+    edit(p, "| not established | reach | none | the rate's source |",
+         "| not established | error | none | the rate's source |")
+    code, out = gate(job, "verdict", capsys)
+    assert code == 1 and "ST02 moves from 'not established', ground 'reach', to " \
+                         "'not established', ground 'error'" in out
+    edit(p, "| the rate's source | pilot data |", "| the cited registry gives 0.31 "
+         "(work/logs/source.log) | pilot data |")
+    assert gate(job, "verdict", capsys)[0] == 0
+
+
+def test_synthesis_cells_may_hold_pipes_and_every_row_is_whole(job, capsys):
+    p = os.path.join(job, "SYNTHESIS.md")
+    edit(p, '"100 participants give 80% power"', '"100 participants give 80% power, Pr(>\\|t\\|) '
+                                                 'below 0.05"')
+    code, out = gate(job, "verdict", capsys)
+    assert code == 0, out
+    edit(p, "| not established | reach | none | the rate's source | pilot data | settled |",
+         "| not established |")
+    code, out = gate(job, "verdict", capsys)
+    assert code == 1 and "the row of ST02 has 4 cells for 9 columns" in out
+
+
+def test_finding_fields_may_be_list_items_or_bold(job, capsys):
+    p = os.path.join(job, "SYNTHESIS.md")
+    edit(p, "bears on: the control rate (ST02)\nwhere: text\nevidence: ",
+         "- **bears on:** the control rate (ST02)\n- **where**: text\n- **evidence:** ")
+    assert gate(job, "verdict", capsys)[0] == 0
+    edit(p, "- **where**: text", "- **where**: in the summary")
+    code, out = gate(job, "verdict", capsys)
+    assert code == 1 and "where = 'in the summary'" in out
 
 
 def test_synthesis_table_needs_ground(job, capsys):
@@ -417,6 +543,15 @@ def test_intake_numbers_questions(job, capsys):
     assert code == 1 and "question Q2" in out
 
 
+def test_heading_marks_inside_a_code_fence_end_no_section(job, capsys):
+    """Printed R output starts with `## `: a finding after it is still checked."""
+    p = os.path.join(job, "review/document-REPORT.md")
+    edit(p, "## Leads for later stages", "```\n## n = 96.9\n```\n\n### D2. A second finding\n"
+                                         "where: text\n\n## Leads for later stages")
+    code, out = gate(job, "document", capsys)
+    assert code == 1 and "finding `D2. A second finding` lacks `bears on:`" in out
+
+
 def test_report_sections_and_finding_fields(job, capsys):
     p = os.path.join(job, "review/document-REPORT.md")
     edit(p, "## Scope assumptions\n\nNone.\n\n", "")
@@ -432,9 +567,12 @@ def test_report_sections_and_finding_fields(job, capsys):
 def test_within_band_needs_tolerance(job, capsys):
     p = os.path.join(job, "analysis/document/arithmetic-checks.csv")
     with open(p, "a", encoding="utf-8") as fh:
-        fh.write("A2,Table 5,power,81%,MC,80.6%,simulation,work/scripts/arith.R,within-band,\n")
+        fh.write("A2,Table 5,power,81%,MC,80.6%,simulation,work/scripts/arith.R,within-band,,\n")
     code, out = gate(job, "document", capsys)
     assert code == 1 and "within-band without the band" in out
+    edit(p, "within-band,,", "within-band,1.2 points (Monte Carlo error),")
+    code, out = gate(job, "document", capsys)
+    assert code == 0, out
 
 
 def test_consistency_unverified_here_accepted(job, capsys):

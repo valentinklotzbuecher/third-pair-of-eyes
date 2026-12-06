@@ -6,23 +6,37 @@ source" or "all scenarios keep the target" claims something about a set of cases
 reader takes such a sentence on trust, so the audit opens the table, ledger or log
 beside it and confirms each case. This script lists the sentences and checks that each
 has a disposition. Adapted from the upstream research_skills audit-review script,
-without its signed-table check.
+without its signed-table check and with a narrower list of exempt phrases.
 
 Listed: each sentence and finding heading of SYNTHESIS.md that uses "every", "all",
 "none", "only", "always", "never", "uniformly", "consistently", "exclusively",
 "entirely", "without exception", "in no case", or "the same way" / "the same
 direction", outside quotations, tables, code, field lines (`bears on:`, `evidence:`,
 `fix:` and the like), the question headings, and the sections Status, Statement
-ledger, Recomputation table and Counts. Phrases that name a population or a condition
-("all randomised participants", "all-cause", "only if", "not only") are not listed.
+ledger, Recomputation table and Counts.
+
+Not listed, because the words claim nothing about a set of cases:
+- "only" before a condition ("only if", "only when", "only because", "only once"),
+  "not only", and a compound ("read-only", "text-only");
+- "at all", "after all" and "above all" used as adverbs, which no noun follows ("does
+  not matter at all", "after all, …"); "at all three visits" and "above all
+  thresholds" are listed;
+- "not all", "all else", "all-cause", a data mode of none, and a population ("all
+  randomised participants", "all patients who …");
+- a list the review left empty: a sentence that reads "None." or "None identified."
+  (found, listed, stated, given, noted, open, applicable, needed, required, remain).
+
+An item is its section and its sentence, case and white space aside: a sentence that
+changes in any other way, a comparison sign included, is a new item without a
+disposition.
 
   --write   create or refresh work/audit/generalizations.csv, keeping the dispositions
             of unchanged sentences
   (default) check it: every listed sentence is there with a disposition, either
             `verified: <path>[; <path>...]` (the table, ledger or log that confirms
-            every case; each path exists under the job root, a `#anchor` or `:line`
-            suffix aside) or `na: <reason>` (the sentence claims nothing about a set
-            of cases)
+            every case; each path is a file inside the job root, a `#anchor`, `:line`
+            or `:line-line` suffix and backticks aside) or `na: <reason>` (the
+            sentence claims nothing about a set of cases)
 
 Exit 0 on PASS, 1 on FAIL. Standard library only.
 """
@@ -35,19 +49,33 @@ import sys
 
 sys.dont_write_bytecode = True
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "stats-review", "scripts"))
+import jobfiles as jf  # noqa: E402
+
 OUT = "work/audit/generalizations.csv"
 OUT_HEADER = ["id", "line", "section", "sentence", "disposition"]
 SKIP_SECTIONS = ("status", "statement ledger", "recomputation table", "counts")
-FIELD_LINE = re.compile(r"^\s*(bears on|where|evidence|basis|status|fix)\s*:", re.I)
+FIELD_LINE = re.compile(
+    r"^\s*[*_`]*(bears on|where|evidence|basis|status|fix)[*_`]*\s*:", re.I)
 QUESTION_HEADING = re.compile(r"^#{2,6}\s+Q\d+\b")
 QUOTED = re.compile(r'"[^"\n]*"|“[^”\n]*”|`[^`\n]*`')
+# Words that claim nothing about a set of cases (the docstring lists them). "At all",
+# "after all" and "above all" are exempt as adverbs only: before a noun they are the
+# sweeping claim itself.
 IDIOM = re.compile(
-    r"\bnot\s+only\b"
-    r"|\bonly\s+(?:if|when|where|after|before|for|on|by|with|through|because|once|as|in|at|to)\b"
-    r"|\b(?:at|not|above|after)\s+all\b|\ball\s+else\b|\ball-cause\b"
+    r"\bnot\s+only\b|\b\w+-only\b"
+    r"|\bonly\s+(?:if|when|because|once)\b"
+    r"|\b(?:at|after|above)\s+all(?=\s*(?:[.,;:!?)\]—–]|$))"
+    r"|\bat\s+all(?=\s+(?:in|by|for|to|with|from|on|under|and|or|but|if|when|because"
+    r"|whether|since)\b)"
+    r"|\bnot\s+all\b|\ball\s+else\b|\ball-cause\b|\bmode:?\s+none\b"
     r"|\ball\s+(?:randomi[sz]ed|enrolled|included|eligible|evaluable|treated|screened)\b"
     r"|\ball\s+(?:participants|patients|subjects|clusters|centres|sites)\s+"
     r"(?:randomi[sz]ed|enrolled|included|treated|who|with)\b", re.I)
+EMPTY_LIST = re.compile(
+    r"^\W*none(?:\s+(?:identified|found|listed|stated|given|noted|open|applicable|needed"
+    r"|required|remain(?:s|ing)?))?\W*$", re.I)
 ABBREVIATION = re.compile(r"(?:\b(?:pp?|Fig|Tab|Eq|Sect|No|vs|cf|approx|resp|al)|e\.g|i\.e)\.$",
                           re.I)
 SWEEPING = re.compile(
@@ -56,11 +84,15 @@ SWEEPING = re.compile(
 
 
 def is_sweeping(sentence):
+    if EMPTY_LIST.match(sentence):
+        return False
     return bool(SWEEPING.search(IDIOM.sub(" ", QUOTED.sub(" ", sentence))))
 
 
 def item_id(section, sentence):
-    words = re.sub(r"[\W_]+", " ", sentence).strip().lower()
+    """Case and white space aside, a changed sentence is a new item: "≥ 80%" turned
+    into "≤ 80%" does not keep its disposition."""
+    words = " ".join(sentence.split()).lower()
     return "G-" + hashlib.sha1(f"{section}\0{words}".encode("utf-8")).hexdigest()[:8]
 
 
@@ -78,7 +110,7 @@ def sentences(text):
 def items(text):
     """[{id, line, section, sentence}] for the sweeping sentences and finding headings."""
     out, seen = [], set()
-    section, skip, fence = "", False, False
+    section, skip = "", False
     para = []                                   # (line number, text) of the open paragraph
 
     def flush():
@@ -106,15 +138,12 @@ def items(text):
                 seen.add(iid)
                 out.append({"id": iid, "line": line, "section": section, "sentence": sentence})
 
-    for n, raw in enumerate(text.splitlines(), 1):
-        line = raw.rstrip()
-        if line.lstrip().startswith("```"):
+    for n, raw, fenced in jf.md_lines(text):
+        if fenced:
             flush()
-            fence = not fence
             continue
-        if fence:
-            continue
-        heading = re.match(r"^(#{1,6})\s+(.*?)\s*#*$", line)
+        line = raw.rstrip()
+        heading = jf.HEADING.match(line)
         if heading:
             flush()
             if len(heading.group(1)) <= 2:
@@ -140,8 +169,9 @@ def items(text):
 def read_dispositions(path):
     if not os.path.exists(path):
         return {}
-    with open(path, newline="", encoding="utf-8") as fh:
-        return {r["id"]: (r.get("disposition") or "").strip() for r in csv.DictReader(fh)}
+    with open(path, newline="", encoding="utf-8-sig") as fh:
+        return {(r.get("id") or "").strip(): (r.get("disposition") or "").strip()
+                for r in csv.DictReader(fh)}
 
 
 def disposition_error(root, d):
@@ -151,9 +181,8 @@ def disposition_error(root, d):
         paths = [p.strip() for p in d[len("verified:"):].split(";") if p.strip()]
         if not paths:
             return "verified: needs the path of the table, ledger or log that confirms every case"
-        missing = [p for p in paths
-                   if not os.path.exists(os.path.join(root, re.sub(r"(#.*|:\d+)$", "", p)))]
-        return f"verified: path(s) not found: {', '.join(missing)}" if missing else None
+        missing = [p for p in paths if not os.path.isfile(jf.job_path(root, p) or "")]
+        return f"verified: not a file in the job: {', '.join(missing)}" if missing else None
     return "no disposition" if not d else \
         f"the disposition starts `verified:` or `na:`, not {d[:30]!r}"
 
@@ -169,7 +198,7 @@ def main(argv=None):
     if not os.path.isfile(src):
         print(f"FAIL: {a.synthesis} is missing.")
         return 1
-    found = items(open(src, encoding="utf-8").read())
+    found = items(jf.read_text(src))
     out = os.path.join(a.root, a.dispositions)
     kept = read_dispositions(out)
     if a.write:

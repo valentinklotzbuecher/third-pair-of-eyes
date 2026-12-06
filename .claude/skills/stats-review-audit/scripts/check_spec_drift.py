@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Spec drift: what the current stats-review suite requires that a run was never asked to do.
 
-Adapted unchanged in logic from the upstream research_skills audit-review script.
+Adapted from the upstream research_skills audit-review script. The intake record is
+read through the patterns the job gate uses (`jobfiles.py`), so a date the gate
+accepts is a date this script can read.
 
 Reads the run's suite version from `Suite version: <x>` and its start date from
 `Intake date: <YYYY-MM-DD>` (or `Run started:`) in <job>/00_INTAKE.md (or --run-date
@@ -11,13 +13,14 @@ never given is pending: a row at a later version, or a row at the run's own vers
 dated on or after the day the run started. A version stays the same while it is
 being worked on, so the date is what separates the rows a run had from those added
 to the same version afterwards. A run that records a version and no date is taken to
-have had every row of its own version. A run older than the `baseline` row predates
-the requirement history: it gets one full re-walk item per stage and per diagnostic
-module instead.
+have had every row of its own version; so is one whose recorded date is not a date
+(a NOTE says so). A run older than the `baseline` row predates the requirement
+history: it gets one full re-walk item per stage and per diagnostic module instead.
 
   --write   create or refresh <job>/spec-drift.csv (existing dispositions kept)
   (default) check it: every pending item present, each disposition either
-            `done: <path>[; <path>...]` (paths exist under the job root) or
+            `done: <path>[; <path>...]` (each path is a file inside the job root, a
+            `#anchor`, `:line` or `:line-line` suffix and backticks aside) or
             `na: <reason>`
 
 Exit 0 on PASS, 1 on FAIL.
@@ -28,6 +31,10 @@ import datetime as dt
 import re
 import sys
 from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "stats-review" / "scripts"))
+import jobfiles as jf  # noqa: E402
 
 ACTIVE = {"added", "changed", "layout"}  # `process` rows change how a run executes, not what it must produce
 DOWNSTREAM_SCOPES = {"stats-consistency-review", "stats-review-audit", "stats-synthetic-data"}  # their own gates
@@ -40,26 +47,33 @@ def vtuple(v):
     return tuple(parts + [0] * (3 - len(parts)))
 
 
-def run_version(root):
+def intake_text(root):
     intake = root / "00_INTAKE.md"
-    if not intake.exists():
-        return None
-    m = re.search(r"Suite version\**:\**\s*v?(\d+\.\d+(?:\.\d+)?)",
-                  intake.read_text(encoding="utf-8", errors="replace"), re.I)
-    return m.group(1) if m else None
+    return jf.read_text(intake) if intake.exists() else ""
+
+
+def run_version(root):
+    return jf.suite_version(intake_text(root))
 
 
 def run_started(root):
-    intake = root / "00_INTAKE.md"
-    if not intake.exists():
+    """(date, as written) from the intake record: the date is None when the record
+    gives none, or when what it gives is not a date."""
+    return jf.intake_date(intake_text(root))
+
+
+def parse_date(text):
+    """A YYYY-MM-DD date, or None."""
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", (text or "").strip()):
         return None
-    m = re.search(r"(?:Intake date|Run started)\**:\**\s*(\d{4}-\d{2}-\d{2})",
-                  intake.read_text(encoding="utf-8", errors="replace"), re.I)
-    return dt.date.fromisoformat(m.group(1)) if m else None
+    try:
+        return dt.date.fromisoformat(text.strip())
+    except ValueError:
+        return None
 
 
 def load_changes(path):
-    with path.open(newline="", encoding="utf-8") as f:
+    with path.open(newline="", encoding="utf-8-sig") as f:
         return list(csv.DictReader(f))
 
 
@@ -94,8 +108,8 @@ def pending_items(changes, review_dir, version, run_date):
 def read_worklist(path):
     if not path.exists():
         return {}
-    with path.open(newline="", encoding="utf-8") as f:
-        return {r["id"]: r for r in csv.DictReader(f)}
+    with path.open(newline="", encoding="utf-8-sig") as f:
+        return {(r.get("id") or "").strip(): r for r in csv.DictReader(f)}
 
 
 def check_disposition(root, d):
@@ -106,8 +120,8 @@ def check_disposition(root, d):
         paths = [p.strip() for p in d[5:].split(";") if p.strip()]
         if not paths:
             return "done: needs at least one artifact path"
-        missing = [p for p in paths if not (root / p).exists()]
-        return f"done: path(s) not found: {', '.join(missing)}" if missing else None
+        missing = [p for p in paths if not Path(jf.job_path(str(root), p) or "").is_file()]
+        return f"done: not a file in the job: {', '.join(missing)}" if missing else None
     return "blank" if not d else f"disposition must start 'done:' or 'na:', got '{d[:40]}'"
 
 
@@ -125,7 +139,15 @@ def main():
     changes = load_changes(review_dir / "spec-changes.csv")
 
     version = run_version(root)
-    run_date = run_started(root) or (dt.date.fromisoformat(a.run_date) if a.run_date else None)
+    run_date, written = run_started(root)
+    if written and run_date is None:
+        print(f"NOTE: 00_INTAKE.md gives the intake date as {written}, which is not a date; "
+              "it is not used.")
+    if run_date is None and a.run_date:
+        run_date = parse_date(a.run_date)
+        if run_date is None:
+            print(f"FAIL: --run-date {a.run_date!r} is not a date (YYYY-MM-DD)")
+            return 1
     if version is None and run_date is None:
         print("FAIL: 00_INTAKE.md records no 'Suite version:'; pass --run-date "
               "(the date the run's stages were executed, from its logs or CHANGELOG)")

@@ -6,6 +6,7 @@ sys.path). Nothing here opens a data file: the readers touch only the assignment
 intake, ledgers and reports the review itself writes, plus Quarto source text.
 """
 import csv
+import datetime
 import json
 import os
 import re
@@ -93,7 +94,7 @@ def read_assignment(root):
     path = os.path.join(root, "00_ASSIGNMENT.md")
     if not os.path.exists(path):
         return None
-    text = strip_comments(open(path, encoding="utf-8").read())
+    text = strip_comments(read_text(path))
     out = {"path": path, "questions": [], "dependencies": []}
     section = ""
     for line in text.splitlines():
@@ -166,22 +167,192 @@ def load_csv(path):
         return [c.strip() for c in (reader.fieldnames or [])], rows
 
 
+def read_text(path):
+    """A text file of the job, without a byte-order mark; a byte that is not UTF-8
+    reads as a replacement character instead of stopping a gate."""
+    with open(path, encoding="utf-8-sig", errors="replace") as fh:
+        return fh.read()
+
+
+HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
+FENCE = ("```", "~~~")
+
+
+def md_lines(text):
+    """(line number, line, fenced) for every line of markdown text. A line inside a
+    code fence, and the fence line itself, is fenced: a `## ` there is R output or a
+    comment, never a heading."""
+    fence = False
+    for n, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith(FENCE):
+            fence = not fence
+            yield n, line, True
+        else:
+            yield n, line, fence
+
+
+def md_headings(text):
+    """[(level, title, line number)] of the headings in markdown text."""
+    out = []
+    for n, line, fenced in md_lines(text):
+        m = None if fenced else HEADING.match(line)
+        if m:
+            out.append((len(m.group(1)), m.group(2), n))
+    return out
+
+
 def md_sections(path):
     """[(level, title, start_line)] of the markdown headings in a file."""
     if not os.path.exists(path):
         return []
-    out = []
-    in_fence = False
-    for n, line in enumerate(open(path, encoding="utf-8"), 1):
-        if line.lstrip().startswith("```"):
-            in_fence = not in_fence
-            continue
-        if in_fence:
-            continue
-        m = re.match(r"^(#{1,6})\s+(.*?)\s*#*\s*$", line)
-        if m:
-            out.append((len(m.group(1)), m.group(2), n))
+    return md_headings(read_text(path))
+
+
+def md_section(text, title, level=2, prefix=False):
+    """The body of the first section of that level titled `title` (case ignored;
+    with `prefix`, a title that starts with it), as [(line number, line, fenced)]. It
+    ends at the next heading of that level or above. None when there is no such
+    section."""
+    want = title.strip().lower()
+    body, inside = [], False
+    for n, line, fenced in md_lines(text):
+        m = None if fenced else HEADING.match(line)
+        if m and len(m.group(1)) <= level:
+            if inside:
+                break
+            got = m.group(2).strip().lower()
+            inside = len(m.group(1)) == level and (got.startswith(want) if prefix
+                                                   else got == want)
+        elif inside:
+            body.append((n, line, fenced))
+    return body if inside else None
+
+
+def section_text(text, title, level=2):
+    """The body of that section as text, trimmed; "" when it is missing or empty."""
+    body = md_section(text, title, level)
+    return "\n".join(line for _, line, _ in body or []).strip()
+
+
+def finding_blocks(text):
+    """[(line number, heading, [body lines])] for each `### ` block under the
+    `## Findings` section of a report."""
+    out, cur = [], None
+    for n, line, fenced in md_section(text, "findings", prefix=True) or []:
+        if not fenced and line.startswith("### "):
+            cur = (n, line[4:].strip(), [])
+            out.append(cur)
+        elif cur:
+            cur[2].append(line)
     return out
+
+
+FIELD_LINE_OF_FINDING = re.compile(
+    r"^\s*(?:[-*+]\s+)?[*_`]*(bears on|where|evidence|fix)[*_`]*\s*:[*_`\s]*(.*?)[*_`\s]*$",
+    re.I)
+
+
+def field_lines(lines):
+    """[(name, value, line)] for the field lines of a finding block: `bears on:`,
+    `where:`, `evidence:` and `fix:` at the start of a line, as a list item or set in
+    bold too."""
+    out = []
+    for line in lines:
+        m = FIELD_LINE_OF_FINDING.match(line)
+        if m:
+            out.append((m.group(1).lower(), m.group(2), line.strip()))
+    return out
+
+
+NA_STUB = re.compile(r"(?m)^[ \t>#*_`]*Status[*_`]*[ \t]*:[ \t*_`]*NOT_APPLICABLE\b(.*)$")
+
+
+def na_stub(text):
+    """The reason on a `Status: NOT_APPLICABLE — <reason>` line: "" when the line
+    gives none, None when the text has no such line."""
+    m = NA_STUB.search(text)
+    if not m:
+        return None
+    return m.group(1).strip(" \t*_`").lstrip("—–-:").strip(" \t*_`")
+
+
+SUITE_VERSION = re.compile(r"(?im)^\W*Suite version\W*?v?(\d+\.\d+(?:\.\d+)?)")
+INTAKE_DATE = re.compile(r"(?im)^\W*(?:Intake date|Run started)\W*?(\d{4}-\d{2}-\d{2})")
+
+
+def suite_version(text):
+    """The `Suite version:` an intake record gives, or None. The gate and the audit
+    read the line through this one pattern, whatever markup stands around the value."""
+    m = SUITE_VERSION.search(text)
+    return m.group(1) if m else None
+
+
+def intake_date(text):
+    """(date, as written) from the `Intake date:` (or `Run started:`) line of an
+    intake record. Both None when there is no such line; the date None when what is
+    written is not a date."""
+    m = INTAKE_DATE.search(text)
+    if not m:
+        return None, None
+    try:
+        return datetime.date.fromisoformat(m.group(1)), m.group(1)
+    except ValueError:
+        return None, m.group(1)
+
+
+PATH_SUFFIX = re.compile(r"(#.*|:\d+(?:\s*[-–]\s*\d+)?)$")
+
+
+def job_path(root, named):
+    """The absolute path of a file or folder a ledger names, when it lies inside the
+    job root and exists; None for an empty name, the root itself, an absolute path, a
+    path that climbs out of the job or one that is not there. Backticks and a
+    `#anchor`, `:line` or `:line-line` suffix are not part of the name."""
+    rel = PATH_SUFFIX.sub("", named.strip().strip("`").strip()).strip("`").strip()
+    if not rel or os.path.isabs(rel):
+        return None
+    base = os.path.realpath(root)
+    full = os.path.realpath(os.path.join(base, rel))
+    if full == base or os.path.commonpath([base, full]) != base or not os.path.exists(full):
+        return None
+    return full
+
+
+def md_cells(line):
+    """The cells of one row of a pipe table. A pipe that is escaped (`\\|`) or stands
+    inside a code span belongs to its cell, and `\\|` reads as `|`: R's pipe, a model
+    formula or `Pr(>|t|)` in a cell does not shift the columns after it."""
+    s = line.strip()
+    cells, cur, i, n, ticks = [], [], 0, len(s), 0
+    while i < n:
+        ch = s[i]
+        if ch == "\\" and s[i + 1:i + 2] == "|":
+            cur.append("|")
+            i += 2
+        elif ch == "`":
+            j = i
+            while j < n and s[j] == "`":
+                j += 1
+            run = j - i
+            if ticks == run:
+                ticks = 0
+            elif not ticks and re.search(r"(?<!`)`{%d}(?!`)" % run, s[j:]):
+                ticks = run                         # a span opens only where one closes
+            cur.append(s[i:j])
+            i = j
+        elif ch == "|" and not ticks:
+            cells.append("".join(cur))
+            cur = []
+            i += 1
+        else:
+            cur.append(ch)
+            i += 1
+    cells.append("".join(cur))
+    if len(cells) > 1 and s.startswith("|"):
+        cells = cells[1:]
+    if len(cells) > 1 and not cells[-1].strip():
+        cells = cells[:-1]
+    return [c.strip() for c in cells]
 
 
 def md_tables(text):
@@ -192,11 +363,11 @@ def md_tables(text):
     while i < len(lines) - 1:
         if lines[i].strip().startswith("|") and re.match(
                 r"^\s*\|?\s*:?-{2,}", lines[i + 1].strip().lstrip("|")):
-            header = [c.strip() for c in lines[i].strip().strip("|").split("|")]
+            header = md_cells(lines[i])
             rows = []
             j = i + 2
             while j < len(lines) and lines[j].strip().startswith("|"):
-                rows.append([c.strip() for c in lines[j].strip().strip("|").split("|")])
+                rows.append(md_cells(lines[j]))
                 j += 1
             tables.append((header, rows))
             i = j
