@@ -353,7 +353,8 @@ CSS = """
         --line:#3a4448; --bg:#1b2124; --soft:#243035; } }
 html { background: var(--bg); }
 body { font: 15px/1.55 "Source Sans Pro", "Segoe UI", system-ui, sans-serif; color: var(--ink);
-       background: var(--bg); max-width: 860px; margin: 2rem auto; padding: 0 16px; }
+       background: var(--bg); max-width: 860px; margin: 2rem auto; padding: 0 16px;
+       overflow-wrap: anywhere; }
 h1 { font-size: 1.6rem; margin: 0 0 .4rem; color: var(--accent); }
 h2 { font-size: 1.25rem; border-bottom: 2px solid var(--accent); padding-bottom: .2rem; margin-top: 2rem; }
 h3 { font-size: 1.05rem; margin-top: 1.5rem; }
