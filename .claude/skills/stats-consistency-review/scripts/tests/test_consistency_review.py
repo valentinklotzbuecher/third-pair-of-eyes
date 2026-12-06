@@ -571,6 +571,39 @@ def test_form_length_counts_the_reviews_own_text_only(tmp_path, capsys):
     assert f"form {base} words of about 1000" in last, last
 
 
+def test_general_comments_open_the_form_and_stay_short(tmp_path, capsys):
+    # the opening is the bottom line and two sentences more: a long one fails the
+    # coverage gate, one full of numbers is warned about
+    j = make(tmp_path)
+    os.makedirs(f"{j}/review", exist_ok=True)
+    with open(f"{j}/review/intake-scan.json", "w", encoding="utf-8") as fh:
+        json.dump({"pdfs": [{"path": "01_product/example.pdf", "pages": "2"}]}, fh)
+    opening = "The sample size is reproduced; the control rate needs a source."
+    assert iss.general_counts(iss.read_issues(f"{j}/ISSUES.md")) == (11, 0)
+
+    write(f"{j}/ISSUES.md", ISSUES.replace(opening, opening + " It also needs a reason." * 24))
+    assert check_issue_coverage.main([f"{j}/ISSUES.md"]) == 1
+    out = capsys.readouterr().out
+    assert "the general comments run to 131 words" in out and "at most about 100" in out
+
+    write(f"{j}/ISSUES.md", ISSUES.replace(opening, opening + " It also needs a reason." * 22))
+    assert check_issue_coverage.main([f"{j}/ISSUES.md"]) == 0      # 121: inside the tolerance
+    assert "general comments 121 of about 100" in capsys.readouterr().out
+
+    many = " The rates are 0.40, 0.58, 0.57, 84, 1.10, 92.4%, 0.90, 93.3, 12, 7 and 3.5."
+    write(f"{j}/ISSUES.md", ISSUES.replace(opening, opening + many))
+    assert iss.general_counts(iss.read_issues(f"{j}/ISSUES.md"))[1] == 11
+    assert check_issue_coverage.main([f"{j}/ISSUES.md"]) == 0
+    assert "WARN the general comments hold 11 numbers" in capsys.readouterr().out
+
+    # a long product has more room
+    with open(f"{j}/review/intake-scan.json", "w", encoding="utf-8") as fh:
+        json.dump({"pdfs": [{"path": "01_product/example.pdf", "pages": "40"}]}, fh)
+    write(f"{j}/ISSUES.md", ISSUES.replace(opening, opening + " It also needs a reason." * 24))
+    assert check_issue_coverage.main([f"{j}/ISSUES.md"]) == 0
+    assert "general comments 131 of about 150" in capsys.readouterr().out
+
+
 def test_fact_gate_lists_sources_before_the_reviews_own_text(tmp_path):
     # the judgment pass reads each number against its source; the review's own files
     # repeat every number of the ledger and come last, or are named as the only place

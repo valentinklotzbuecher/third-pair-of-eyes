@@ -77,15 +77,22 @@ skill's directory.
      `none` only for a pure question; a finding whose `where:` is `unresolved` gives
      `text and code`, since either may have to change). **clarification: yes** when a
      mapped finding's `where:` is `unresolved` or the fix needs the author's decision.
-   - **General comments**: two to six sentences. First what the product establishes,
-     with its main numbers, following the synthesis's bottom line ("the sample size of
-     270 is reproduced by an independent calculation"); then the highest-priority
-     risk, led by the same finding as the synthesis and no softer than it. Keep apart
-     what a check contradicts (a number that does not recompute, text and code that
-     disagree; ground `error` in the synthesis) and what reaches beyond its support (a
-     planning value without a source, a conclusion wider than its analysis; ground
-     `reach`): the author corrects the first and sources, qualifies or argues the
-     second. Never one tally of both.
+   - **General comments**: two to four sentences, at most about 100 words for a short
+     product and 150 for a long one (the coverage gate fails above 1.25 times that).
+     The first sentence is the bottom line: whether the product's main result stands,
+     with its number and, where it does not stand, the number the review's own
+     calculation puts in its place. It answers the assignment's first question where
+     that asks for this judgement, is led by the same finding as the synthesis and is
+     no softer than it; where the main result stands, it says how that was confirmed
+     ("the sample size of 270 is reproduced by an independent calculation"). Then, a
+     sentence each and only where there is something of the kind: what a check
+     contradicts (a number that does not recompute, text and code that disagree;
+     ground `error` in the synthesis), each defect named in a few words, and what
+     reaches beyond its support (a planning value without a source, a conclusion
+     wider than its analysis; ground `reach`). The author corrects the first and
+     sources, qualifies or argues the second: never one tally of both. A number
+     stands here only where the reader needs it to act (the gate warns above ten);
+     the others stay in the issues.
    - **Answers**: one block per assignment question, from the synthesis's answers,
      in the reviewer's voice, direct ("Yes, …", "No, …", "It depends on …, which the
      product does not state"). Keep each answer's `status:` line.
@@ -143,8 +150,9 @@ skill's directory.
    cannot be answered from the materials, ticks the clarifications; minor and major
    may both be ticked), that every issue has a location and a fix, that each fix says
    what the `fix:` lines of its findings say, no narrower and no wider, that the
-   general comments carry the synthesis's bottom line, that every question is answered
-   as asked, and that no rendered sentence's subject is the review's own activity.
+   first sentence of the general comments is the synthesis's bottom line, no softer,
+   that every question is answered as asked, and that no rendered sentence's subject
+   is the review's own activity.
    Paths appear in the evidence appendix and, as `file.qmd:line`, in locations, and
    nowhere else. Save the record as `work/digest/verify-pass.md`: per check, what was
    read and what was found, ending with `gate: <fresh-context | operator | in-context>
@@ -225,7 +233,7 @@ date: <yyyy-mm-dd>
 
 ## General comments
 
-<two to six sentences>
+<the bottom line first; two to four sentences>
 
 ## Issues
 

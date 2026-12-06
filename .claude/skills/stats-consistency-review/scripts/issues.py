@@ -240,6 +240,12 @@ def read_synthesis(path):
 SHORT_PAGES = 10
 TOLERANCE = 1.25
 FORM_WORDS = {"short": 1000, "long": 3000}
+# The general comments open the form: the bottom line, then what a check contradicts and
+# what reaches beyond its support. GENERAL_WORDS limits them (the gate fails above
+# TOLERANCE times it); above GENERAL_NUMBERS numbers the gate warns.
+GENERAL_WORDS = {"short": 100, "long": 150}
+GENERAL_NUMBERS = 10
+NUMBER = re.compile(r"(?<![\w.])\d[\d,]*\.?\d*")
 
 
 def size_class(root):
@@ -258,11 +264,26 @@ def form_words(led):
     """Words of the review's own text as the form prints it: the general comments, each
     issue's title and body, each answer. Field lines (paths and labels, most of which
     never render) and the assignment's questions are not counted."""
-    general = led["sections"].get("general comments", "")
-    parts = [general if isinstance(general, str) else "\n".join(general)]
+    parts = [general_comments(led)]
     parts += [i["title"] + "\n" + i["body"] for i in led["issues"]]
     parts += [a["answer"] for a in led["answers"]]
-    return sum(1 for t in re.findall(r"\S+", "\n".join(parts)) if re.search(r"\w", t))
+    return words("\n".join(parts))
+
+
+def words(text):
+    """Words as every length limit counts them: tokens that carry a letter or a digit."""
+    return sum(1 for t in re.findall(r"\S+", text or "") if re.search(r"\w", t))
+
+
+def general_comments(led):
+    general = led["sections"].get("general comments", "")
+    return general if isinstance(general, str) else "\n".join(general)
+
+
+def general_counts(led):
+    """(words, numbers) of the general comments."""
+    text = general_comments(led)
+    return words(text), len(NUMBER.findall(text))
 
 
 # Evidence links. A file in an issue's `sources:` is linked from the form when it exists

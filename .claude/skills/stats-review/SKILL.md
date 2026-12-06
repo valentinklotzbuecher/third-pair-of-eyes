@@ -318,6 +318,7 @@ size (`scripts/jobfiles.py`, `size_class`).
 | Chain map, outside its Joints table | 400 | 1,000 |
 | `SYNTHESIS.md` | 3,000 | 8,000 |
 | The form's general comments, issues and answers | 1,000 | 3,000 |
+| The form's general comments alone | 100 | 150 |
 
 A word is a token that carries a letter or a digit. The gates fail a text above 1.25
 times its limit; a text between the two stands as it is. `python3 scripts/check_job.py

@@ -131,8 +131,8 @@ From versions 0.9.2 to 0.9.8, not carried over, or present here in another form:
   of the coverage check, which this suite's check does not have.
 - **Already here in the suite's own form**: the line on AI authorship (the form's
   header), the paragraph on what the evidence establishes (the general comments open
-  with it), protection of primary sources (product, governing documents and data stay
-  untouched).
+  with its bottom line), protection of primary sources (product, governing documents
+  and data stay untouched).
 - **Layering.** The coordinator's rules stay in `stats-review/SKILL.md`; the design
   matrix was never carried over.
 

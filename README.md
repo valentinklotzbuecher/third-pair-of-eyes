@@ -51,7 +51,7 @@ agent at the maximum reasoning effort. The chain map, the two grounds and the ve
 preview ran; the challenge and the audit do not run at that depth. The run took 1.7
 hours of agent time in three agents, $44 at API list prices, and waited three hours in
 the middle for the account's 5-hour usage limit to reset. What it showed to be missing
-in the skills' text and gates is worked into 0.5.0 (rows R036 to R049 of the
+in the skills' text and gates is worked into 0.5.0 (rows R036 to R050 of the
 requirement history). The run is not recorded with the demo, so it is not among the
 scored runs above. Nothing of version 0.5 has run on a real product yet.
 

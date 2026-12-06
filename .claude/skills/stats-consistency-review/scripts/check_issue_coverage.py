@@ -18,7 +18,8 @@ Dispositions live in ISSUES.coverage.md, one per line, the id in backticks:
 
 FAIL (exit 1):
   - the general comments, issues and answers longer than 1.25 times the form's
-    length limit for the product's size class (issues.FORM_WORDS);
+    length limit for the product's size class (issues.FORM_WORDS), or the general
+    comments alone longer than 1.25 times theirs (issues.GENERAL_WORDS);
   - a declared finding with no disposition, or a disposition naming an issue that
     does not exist;
   - a primary or supporting statement row that does not hold, mapped only to
@@ -91,6 +92,16 @@ def main(argv=None):
                      f"for a {size} product is at most about {limit} (fails above "
                      f"{int(limit * iss.TOLERANCE)}). Shorten the issue bodies to the problem, "
                      "its evidence and the fix; detail stays in SYNTHESIS.md")
+    g_limit = iss.GENERAL_WORDS[size]
+    g_words, g_numbers = iss.general_counts(led)
+    if g_words > g_limit * iss.TOLERANCE:
+        fails.append(f"the general comments run to {g_words} words; for a {size} product they "
+                     f"are at most about {g_limit} (fails above {int(g_limit * iss.TOLERANCE)}): "
+                     "the bottom line first, then what a check contradicts and what reaches "
+                     "beyond its support, a sentence each; the rest stays in the issues")
+    if g_numbers > iss.GENERAL_NUMBERS:
+        warns.append(f"the general comments hold {g_numbers} numbers: keep those the reader "
+                     "needs to act; the others stay in the issues")
     numbers = {i["number"] for i in led["issues"]}
     rows = {r["id"]: r for r in syn["rows"] if r.get("id")}
 
@@ -189,7 +200,8 @@ def main(argv=None):
         print(f"FAIL {f}")
     print(f"{'FAIL' if fails else 'PASS'}: {len(obligations)} declared findings, "
           f"{len(led['issues'])} issues, {len(syn['questions'])} questions; "
-          f"form {form_n} words of about {limit}; ledger sha256:{led['sha256'][:12]}")
+          f"form {form_n} words of about {limit}, general comments {g_words} of about "
+          f"{g_limit}; ledger sha256:{led['sha256'][:12]}")
     return 1 if fails else 0
 
 
