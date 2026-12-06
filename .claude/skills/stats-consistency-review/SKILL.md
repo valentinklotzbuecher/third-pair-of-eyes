@@ -36,8 +36,9 @@ statement holds, what survives, what was checked and what was not come from
 `SYNTHESIS.md` as it stands. A finding that looks wrong is an `ERRATA.md` item for the
 verdict stage, never an in-place fix. **The subject is the product, never the
 review's process**: no sentence reports what the review suspected, ran or discarded;
-review artifacts, row IDs and stage names never appear in rendered prose (provenance
-lives in `sources:`).
+review artifacts, row IDs, stage names and the suite's own terms never appear in
+rendered prose (provenance lives in `sources:`; an unsupported statement "is not
+supported as worded", never "reaches beyond its support").
 
 **Severity is assigned here** (Major or Minor) as the form needs it: a default
 from the statement rows each issue carries, from which the compiler may depart with a
@@ -61,7 +62,8 @@ skill's directory.
      become one issue. Every finding still maps somewhere (step 3).
    - **Each issue body** says what is wrong and where (printed location, and
      `file.qmd:line` for code), the evidence with its numbers, why it matters for the
-     product's statements, and ends with the fix (from the finding's `fix:` line).
+     product's statements, and ends with the fix (from the `fix:` line of each finding it
+     carries).
      Three to eight sentences; no hedging beyond what the evidence carries.
    - **Proportion.** The general comments, issues and answers stay within the form's
      length: at most about 1,000 words for a product of at most 10 rendered pages,
@@ -99,14 +101,17 @@ skill's directory.
         main result moves with most (ground `reach`), and whether the judgement of the
         first sentence survives it ("the planned 270 are enough only below a standard
         deviation of 12, against the 15 assumed").
-     4. **The rest**: the further findings as two counts, errors and reaches (by
-        finding; an issue may carry several), never one tally and none of them named
-        (the author corrects the first and sources, qualifies or argues the second);
-        then, in a clause with the product as its subject, what was confirmed about
-        the main result ("the code returns the printed sample size").
+     4. **What is open, and the rest**: where the main result waits on a decision
+        only the author can make (which of two disagreeing statements is meant), that
+        question; otherwise, in a clause with the product as its subject, what was
+        confirmed about the main result ("the code returns the printed sample size").
+        Then the issues not named above, as one count that matches the list below, and
+        whether any of them changes the main result's number ("two further issues
+        leave it as it is"); none of them is named.
 
      A number stands here only where the reader needs it to act (the gate warns above
-     ten); the others stay in the issues.
+     ten), named for what it is ("a standard deviation of 12", never "below 12"); the
+     others stay in the issues.
    - **Answers**: one block per assignment question, from the synthesis's answers,
      in the reviewer's voice, direct ("Yes, …", "No, …", "It depends on …, which the
      product does not state"). Keep each answer's `status:` line.
@@ -155,8 +160,9 @@ skill's directory.
    wrongly: an internal field left in a body, markup that does not render, a title or a
    question that the form's bold or italic type garbles, an asterisk between letters or
    digits (`arm*visit`; set such a term in a code span, or write a literal asterisk as
-   `\*`). Fix those in the ledger; a changed ledger is a new revision, and the gates
-   recorded on the old one are run again.
+   `\*`), a folder of the job named in the form's text (`lit/`, `work/logs/`: name the
+   document, or say in words what is missing). Fix those in the ledger; a changed
+   ledger is a new revision, and the gates recorded on the old one are run again.
 6. **Annotate** (when issues carry anchors): `python3 scripts/annotate_source.py
    ISSUES.md` writes `work/annotated/<file>.REVIEW.qmd`; the delivered source is never
    edited.
@@ -165,19 +171,22 @@ skill's directory.
    (a Minor or Major issue ticks the changes of its severity in the text, in the R
    programming or in both, by its `change:`; `clarification: yes`, or a question that
    cannot be answered from the materials, ticks the clarifications; minor and major
-   may both be ticked), that every issue has a location and a fix, that each fix says
-   what the `fix:` lines of its findings say, no narrower and no wider, that the
-   first sentence of the general comments is the synthesis's bottom line, no softer,
-   that they name no finding the main result does not turn on, that every question is
-   answered as asked, and that no rendered sentence's subject is the review's own
-   activity.
-   Paths appear in the evidence appendix and, as `file.qmd:line`, in locations, and
-   nowhere else. Save the record as `work/digest/verify-pass.md`: per check, what was
-   read and what was found, ending with `gate: <fresh-context | operator | in-context>
-   — <date> — sha256:<first 12 of ISSUES.md>`. A different bottom line is an
-   `ERRATA.md` item for the verdict stage, never a reorder. Every edit a gate or this
-   pass requires is made in the ledger, and the gates and the preview run again on the
-   new revision; no fix is left undone to keep a gate line valid.
+   may both be ticked), that every issue has a fix and a location a reader finds
+   without the product's numbering (a heading, a table or a figure by name), that each
+   fix says what the `fix:` lines of its findings say, no narrower and no wider, that
+   the first sentence of the general comments is the synthesis's bottom line, no
+   softer, that they name no finding the main result does not turn on and their count
+   matches the issues listed, that every question is answered as asked, and that
+   outside "What this review could not check" no rendered sentence's subject is the
+   review's own activity.
+   Paths appear in the evidence appendix and, as `file.qmd:line`, in locations and
+   where an issue places a code line, and nowhere else. Save the record as
+   `work/digest/verify-pass.md`: per check, what was read and what was found, ending
+   with `gate: <fresh-context | operator | in-context> — <date> — sha256:<first 12 of
+   ISSUES.md>`. A different bottom line is an `ERRATA.md` item for the verdict stage,
+   never a reorder. Every edit a gate or this pass requires is made in the ledger, and
+   the gates and the preview run again on the new revision; no fix is left undone to
+   keep a gate line valid.
 8. **Finalise.** `python3 scripts/render_review.py ISSUES.md --org --finalize` writes
    the final form. It refuses unless the ledger's status is `COMPLETE`, the fact and
    coverage gates and the verify pass were recorded on this exact ledger revision,

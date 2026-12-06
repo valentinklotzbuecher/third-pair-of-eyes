@@ -98,7 +98,8 @@ def main(argv=None):
         fails.append(f"the general comments run to {g_words} words; for a {size} product they "
                      f"are at most about {g_limit} (fails above {int(g_limit * iss.TOLERANCE)}): "
                      "the bottom line, the errors that change the main result, what it rests "
-                     "on without support, the rest as two counts; detail stays in the issues")
+                     "on without support, what is open and the rest as one count; detail "
+                     "stays in the issues")
     if g_numbers > iss.GENERAL_NUMBERS:
         warns.append(f"the general comments hold {g_numbers} numbers: keep those the reader "
                      "needs to act; the others stay in the issues")
@@ -198,8 +199,11 @@ def main(argv=None):
         print(f"WARN {w}")
     for f in fails:
         print(f"FAIL {f}")
-    print(f"{'FAIL' if fails else 'PASS'}: {len(obligations)} declared findings, "
-          f"{len(led['issues'])} issues, {len(syn['questions'])} questions; "
+    def count(n, noun):
+        return f"{n} {noun}{'' if n == 1 else 's'}"
+
+    print(f"{'FAIL' if fails else 'PASS'}: {count(len(obligations), 'declared finding')}, "
+          f"{count(len(led['issues']), 'issue')}, {count(len(syn['questions']), 'question')}; "
           f"form {form_n} words of about {limit}, general comments {g_words} of about "
           f"{g_limit}; ledger sha256:{led['sha256'][:12]}")
     return 1 if fails else 0

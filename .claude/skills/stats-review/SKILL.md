@@ -178,9 +178,10 @@ write what they need under "Requests for the operator" in `00_INTAKE.md`.
 - **Confirm once.** Tell the user the depth and data mode the assignment sets, the size
   class the scan prints, the model and reasoning effort the agents will run at (the
   session's, unless the operator's routing sets others) and what the run needs (on a
-  two-page SSE, depth `quick` took between half an hour and an hour and three quarters
-  of agent time, the longer with every agent at the maximum reasoning effort, and
-  `standard` about one 5-hour usage window), and wait for the go-ahead. Ask them to
+  two-page SSE, depth `quick` took from 23 minutes of agent time, every agent on the
+  smallest model at medium reasoning effort, to an hour and three quarters, every
+  agent on the strongest at the maximum effort; `standard` took about one 5-hour
+  usage window), and wait for the go-ahead. Ask them to
   check their usage (`/usage`); suggest waiting when the current session window is
   largely used, and waiting or `quick` when the weekly window is above about 70%.
   Never start a second review while one runs on the same account. A run that a usage

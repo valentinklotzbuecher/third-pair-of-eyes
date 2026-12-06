@@ -261,6 +261,18 @@ def test_coverage_passes(tmp_path, capsys):
     assert check_issue_coverage.main([f"{j}/ISSUES.md"]) == 0, capsys.readouterr().out
 
 
+def test_coverage_line_counts_in_words_that_agree(tmp_path, capsys):
+    j = make(tmp_path)
+    check_issue_coverage.main([f"{j}/ISSUES.md"])
+    assert "PASS: 5 declared findings, 3 issues, 2 questions; " in capsys.readouterr().out
+    # one question: the synthesis and the ledger lose the second
+    write(f"{j}/SYNTHESIS.md", SYNTHESIS.replace(
+        "### Q2. What about competing risks?\n\nThe documents do not say.\n\n"
+        "basis: none\nstatus: cannot be answered from the materials\n\n", ""))
+    assert check_issue_coverage.main([f"{j}/ISSUES.md"]) == 0
+    assert "3 issues, 1 question; " in capsys.readouterr().out
+
+
 def test_coverage_missing_disposition_fails(tmp_path, capsys):
     j = make(tmp_path, coverage=COVERAGE.replace('`F3` → issue 3 ("figure caption")\n', ""))
     assert check_issue_coverage.main([f"{j}/ISSUES.md"]) == 1
@@ -385,6 +397,27 @@ def test_render_reports_what_would_print_wrongly(tmp_path, capsys):
 def test_a_clean_ledger_reports_nothing(tmp_path, capsys):
     j = make(tmp_path)
     assert render_review.render_problems(iss.read_issues(f"{j}/ISSUES.md")) == []
+
+
+def test_a_folder_of_the_job_in_the_forms_text_is_reported(tmp_path, capsys):
+    # the reader holds the form, not the job: a document is named, a code line is
+    # `file.qmd:line`, and a folder of the product's own source is no folder of the job
+    bad = ISSUES.replace("  - Study protocol v1",
+                         "  - Study protocol v1\n  - Cited sources: not provided (lit/ is empty)")
+    bad = bad.replace("The caption says 0.58; the text and code use 0.57.",
+                      "The caption says 0.58; the text and code use 0.57 (work/logs/caption.log, "
+                      "`01_product/example.qmd:12`), and the code reads `analysis/derived.rds`.")
+    bad = bad.replace("- Patient data were not shared.",
+                      "- Patient data were not shared, so review/document-REPORT.md lists the "
+                      "tables read in print only.")
+    j = make(tmp_path, issues=bad)
+    got = render_review.render_problems(iss.read_issues(f"{j}/ISSUES.md"))
+    assert [g.split(" is a folder of the job")[0] for g in got] == [
+        "the Assignment: `lit/`", "Minor 1: `work/logs/`", "Minor 1: `01_product/`",
+        "the section on what was not checked: `review/document-REPORT.md`"], got
+    gates(j)
+    assert render_review.main([f"{j}/ISSUES.md", "--finalize"]) == 1
+    assert "REFUSED 4 things would print wrongly" in capsys.readouterr().out
 
 
 def test_finalize_refuses_full_depth_without_handoff(tmp_path, capsys):
@@ -648,18 +681,22 @@ def test_register_gate_passes_once_the_manual_pass_is_recorded(tmp_path):
 
     code, out = run()
     assert code == 1 and "INCOMPLETE: the register layer never ran" in out, out
+    assert "no manual pass is recorded" in out and "ISSUES.keeps.md" in out, out
+    assert out.rstrip().endswith("FAIL: the register gate"), out
     sha = iss.sha256_file(f"{j}/ISSUES.md")
     write(f"{j}/ISSUES.keeps.md", "gate: manual pass — 2026-12-06 — sha256:000000000000\n")
     assert run()[0] == 1                                  # a record of another revision
     write(f"{j}/ISSUES.keeps.md", f"gate: manual pass — 2026-12-06 — sha256:{sha[:12]}\n")
     code, out = run()
     assert code == 0 and "manual pass is recorded" in out, out
+    assert out.rstrip().endswith("PASS: the register gate"), out
     write(f"{j}/ISSUES.md", ISSUES.replace("The rate of 0.40 is stated without a source.",
                                            "The printed rate of 0.40 verifies exactly."))
     sha = iss.sha256_file(f"{j}/ISSUES.md")
     write(f"{j}/ISSUES.keeps.md", f"gate: manual pass — 2026-12-06 — sha256:{sha[:12]}\n")
     code, out = run()
     assert code == 1 and "LEDGER TELLS" in out, out      # a tell still fails the gate
+    assert out.rstrip().endswith("FAIL: the register gate"), out
 
 
 def test_failures_only_rule_names_its_word_and_reads_a_count_as_a_count(tmp_path):

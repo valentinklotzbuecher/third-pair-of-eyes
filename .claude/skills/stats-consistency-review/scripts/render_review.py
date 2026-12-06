@@ -30,8 +30,9 @@ prints it (an issue's title in bold with its location and tags, a question in
 italics): an internal field of the ledger left in a body or a section; markup that
 does not render (an unclosed bold marker or code span, a broken link, comment text);
 a title or a question that the form's bold or italic type does not print as written;
-and an asterisk between letters or digits (`arm*visit`), which a Markdown reader may
-take for italics. A literal asterisk is written `\\*` or set in a code span.
+an asterisk between letters or digits (`arm*visit`), which a Markdown reader may
+take for italics (a literal asterisk is written `\\*` or set in a code span); and a
+folder of the job named in the form's text, which the reader does not hold.
 
 Markdown is converted with `mistune` when installed, else with a small built-in
 converter that covers what this script writes. In the built-in converter emphasis
@@ -461,6 +462,15 @@ STRAY_MARKUP = (("**", "an unclosed bold marker"), ("`", "an unclosed code span"
                 ("](", "a broken link"), ("<!--", "comment text"))
 FENCED = re.compile(r"(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$")
 LOOSE_STAR = re.compile(r"\w+\*+\w+")
+# A folder of the job. The reader holds the form, not the job: the form names a
+# document, and a code line as `file.qmd:line`. `analysis/`, `review/` and `work/`
+# count only with a folder or file the job tree puts there, since a product's own
+# source may have folders of those names.
+JOB_PATH = re.compile(
+    r"(?<![\w/.-])(?:0[1-5]_(?:product|governing|previous|data|synthetic)/|lit/|"
+    r"work/(?:pkg|synthetic|scripts|logs|results|challenge|annotated|digest|followup)/|"
+    r"analysis/(?:document|code-and-data|statements)/|"
+    r"review/(?:extracts/|[\w-]+-REPORT\.md|intake-scan\.json))")
 
 
 class PrintedText(HTMLParser):
@@ -510,7 +520,7 @@ def render_problems(led):
     a section (a field line below the field block is body text to the reader); markup
     that does not render, read off each block as the form prints it, outside code; a
     title or a question the form's own type garbles; an asterisk between letters or
-    digits."""
+    digits; a folder of the job named in the Assignment or in the review's text."""
     problems = []
     labels = iss.form_labels(led["issues"])
     # (where, what the author wrote, the block as the form prints it)
@@ -553,6 +563,21 @@ def render_problems(led):
                 at = text.index(marker)
                 context = text[max(0, at - 30):at + 30].replace("\n", " ")
                 problems.append(f"{where}: {what} prints as `{marker}` (…{context}…)")
+    # a line that reads as an internal field is reported above and does not print twice
+    named = [("the Assignment", led["sections"].get("assignment", ""))]
+    named += [(where, INTERNAL_FIELD.sub("\x00", raw)) for where, raw, _, _ in parts]
+    for where, raw in named:
+        seen = []
+        for line in raw.split("\n"):
+            if "\x00" in line:
+                continue
+            for m in JOB_PATH.finditer(line):
+                if m.group(0) not in seen:
+                    seen.append(m.group(0))
+        for path in seen:
+            problems.append(f"{where}: `{path}` is a folder of the job, which the reader "
+                            "does not hold; name the document, give a code line as "
+                            "`file.qmd:line`, or say in words what is missing")
     return problems
 
 
@@ -593,7 +618,7 @@ def finalize_problems(led, root):
                             f"(sha256:{led['sha256'][:12]})")
     if not iss.gate_record_ok(os.path.join(root, VERIFY_RECORD), led["sha256"]):
         problems.append(f"the verify pass has not read a preview of this ledger revision "
-                        f"({VERIFY_RECORD} ends with `gate: <context> — <date> — "
+                        f"({VERIFY_RECORD} has to end with `gate: <context> — <date> — "
                         f"sha256:{led['sha256'][:12]}`)")
     import check_issue_coverage  # noqa: E402
     import contextlib

@@ -220,11 +220,18 @@ def main():
     rc = proc.returncode
     # Without a passage scanner the engine can only exit INCOMPLETE. Where nothing else
     # failed and the manual pass is recorded on this revision, the gate has passed.
-    if rc != 0 and target and NO_SCANNER in proc.stdout and ENGINE_CLEAN in proc.stdout \
-            and manual_pass_recorded(target):
-        print("\nregister layer: the manual pass is recorded for this ledger revision "
-              f"({os.path.basename(keeps_path(target))}).")
-        rc = 0
+    if rc != 0 and target and NO_SCANNER in proc.stdout and ENGINE_CLEAN in proc.stdout:
+        keeps = os.path.basename(keeps_path(target))
+        if manual_pass_recorded(target):
+            print("\nregister layer: the manual pass is recorded for this ledger revision "
+                  f"({keeps}); it stands in for the passage scanner, so the engine's "
+                  "INCOMPLETE above does not fail the gate.")
+            rc = 0
+        else:
+            print("\nregister layer: no manual pass is recorded for this ledger revision. "
+                  "Read the whole ledger for machine register and exposed working, then "
+                  f"record `gate: manual pass — <date> — sha256:<first 12 of the ledger's "
+                  f"hash>` in {keeps} and run this script again.")
     flags = []
     if target:
         for lo, excerpt, full in verif_flags(target):
@@ -259,7 +266,10 @@ def main():
               "wording in `backticks` with a one-line reason in "
               "<ledger-stem>.keeps.md beside the ledger — an unrecorded "
               "keep re-flags and fails.")
-    sys.exit(0 if (warn_only or (rc == 0 and not flags)) else 1)
+    ok = rc == 0 and not flags
+    print(f"\n{'PASS' if ok else 'FAIL'}: the register gate"
+          + (" (--warn-only: exit 0)" if warn_only and not ok else ""))
+    sys.exit(0 if (warn_only or ok) else 1)
 
 
 if __name__ == "__main__":

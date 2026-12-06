@@ -50,9 +50,7 @@ On 6 December 2026 version 0.5.0 ran twice on the demo, at depth `quick`. The ch
 map, the two grounds and the verified preview ran; the challenge and the audit do not
 run at that depth. The first run had every agent at the maximum reasoning effort: 1.7
 hours of agent time in three agents, $44 at API list prices, and a wait of three hours
-in the middle for the account's 5-hour usage limit to reset. What it showed to be
-missing in the skills' text and gates is worked into 0.5.0 (rows R036 to R051 of the
-requirement history).
+in the middle for the account's 5-hour usage limit to reset.
 
 The second run asked how much of that a review needs: every agent on the smallest
 model on offer, at medium reasoning effort. It took 23 minutes of agent time and about
@@ -65,6 +63,11 @@ document the skills were developed on: it shows that the gates carry a small mod
 through the process, not how such a review does on a real product. Neither run is
 recorded with the demo, so neither is among the scored runs above. Nothing of version
 0.5 has run on a real product yet.
+
+What the two runs showed to be missing in the skills' text and gates is worked into
+0.5.0 (rows R036 to R052 of the requirement history). The largest change is to the
+form's opening: at most four sentences, the first of which says whether the main
+result stands.
 
 ## The skills
 
