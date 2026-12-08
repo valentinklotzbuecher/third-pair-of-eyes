@@ -165,6 +165,11 @@ def clearance(assign, inventory):
         warnings.append(f"Depth {jf.field(assign, 'depth')!r} not recognised: using `standard`.")
     if not jf.field(assign, "statistical_product"):
         warnings.append("`Statistical product:` is empty.")
+    if ptype == "other" and not (jf.field(assign, "load_bearing_statements")
+                                 and jf.field(assign, "closest_profile")):
+        warnings.append("Product type `other`: the assignment states the load-bearing "
+                        "statements and the closest profile (`Load-bearing statements:`, "
+                        "`Closest profile:`); the review rates what it names.")
     if not assign.get("questions"):
         warnings.append("No questions under 'Important issues for reviewer'.")
     if mode not in jf.DATA_MODES:
@@ -432,8 +437,10 @@ def main(argv=None):
     pages = [int(p["pages"]) for p in prod_pdfs if str(p.get("pages", "")).isdigit()]
     if pages:
         size = "short" if sum(pages) <= jf.SHORT_PAGES else "long"
-        print(f"Size class: {size} ({sum(pages)} rendered pages; Proportion in the stats-review "
-              "skill sets the agents and the length limits)")
+        n_pdf = f"{len(pages)} PDF{'' if len(pages) == 1 else 's'}"
+        print(f"Size class: {size} ({sum(pages)} rendered pages in {n_pdf} under 01_product/; "
+              "Proportion in the stats-review skill sets the agents and the length limits; a "
+              "PDF there that is not the product belongs in 02_governing/)")
     for w in warnings:
         print(f"WARN {w}")
     for e in errors:

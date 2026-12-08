@@ -61,11 +61,18 @@ model's form carried five further points to the other's two, all of them defensi
 and one statement that is wrong about the document. This is one run each, on the
 document the skills were developed on: it shows that the gates carry a small model
 through the process, not how such a review does on a real product. Neither run is
-recorded with the demo, so neither is among the scored runs above. Nothing of version
-0.5 has run on a real product yet.
+recorded with the demo, so neither is among the scored runs above.
 
-What the two runs showed to be missing in the skills' text and gates is worked into
-0.5.0 (rows R036 to R052 of the requirement history). The largest change is to the
+A third run, on 8 December 2026, was the first on a real product, and on one outside
+clinical trials: a seven-page report in Quarto and R that renders to HTML and rests on
+Word documents. At depth `quick`, with every agent on the mid-size model at medium
+reasoning effort, it took 21 minutes of agent time and about $4 at API list prices,
+and passed every gate. A real product has no answer key, so nothing is scored: the
+form went to the product's author. The run showed where the skills assumed a
+clinical-trial document delivered as a PDF with one Quarto file.
+
+What the three runs showed to be missing in the skills' text and gates is worked into
+0.5.0 (rows R036 to R055 of the requirement history). The largest change is to the
 form's opening: at most four sentences, the first of which says whether the main
 result stands.
 

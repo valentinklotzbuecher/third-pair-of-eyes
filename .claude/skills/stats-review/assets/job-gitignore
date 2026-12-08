@@ -3,16 +3,16 @@
 # or data. Written by new_job.py; kept in step with NEVER_LINKED in
 # stats-consistency-review/scripts/issues.py.
 
-# Copies: the product and its documents stay where they live.
+# Copies: the product and its documents stay where they live. work/pkg/ is a working
+# copy of the product: of it only the diffs of the review's variants are committed.
 01_product/
 02_governing/
 03_previous/
 review/extracts/
 work/pages/
-work/pkg/**/*.qmd
-work/pkg/**/*.pdf
-work/pkg/**/*.docx
-work/pkg/**/*.html
+work/pkg/**
+!work/pkg/**/
+!work/pkg/**/*.diff
 
 # Literature (copyright) and data, never.
 lit/

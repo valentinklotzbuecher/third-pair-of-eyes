@@ -145,3 +145,10 @@ def test_the_reviews_own_root_files_are_not_to_be_moved(job):
     _, rep = scan(job)
     moved = [w for w in rep["clearance"]["warnings"] if "packet layout" in w]
     assert moved and moved[0].endswith(": protocol_v2.pdf")
+
+
+def test_a_remark_in_parentheses_may_hold_a_comma(tmp_path):
+    # the remark is dropped before the list is split at its commas
+    j = make_job(tmp_path / "job",
+                 npf="dat/calc.rds (saved simulation results, no patient data); dat/grid.csv")
+    assert jf.non_patient_files(jf.read_assignment(j)) == ["dat/calc.rds", "dat/grid.csv"]

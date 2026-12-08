@@ -8,6 +8,8 @@
 
 - Statistical product: <file name of the rendered product, e.g. th26Example2SSE001.pdf>
 - Product type: <sse | protocol | sap | report | manuscript | other>
+- Closest profile: <type `other` only: sse | protocol | sap | report | manuscript>
+- Load-bearing statements: <type `other` only: what the review is to rate, e.g. "the conclusion; each numbered finding; the stated limits">
 - Title: <study title or product title>
 - Internal ID: <internal ID, if any>
 - Version: <revision, date or version line as printed>

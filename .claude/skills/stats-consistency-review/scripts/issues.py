@@ -292,7 +292,8 @@ def general_counts(led):
 # literature or data (kept in step with stats-review/assets/job-gitignore).
 NEVER_LINKED = ("01_product/", "02_governing/", "03_previous/", "04_data/", "05_synthetic/",
                 "lit/", "work/synthetic/", "work/pages/", "review/extracts/")
-COPY_EXTENSIONS = (".qmd", ".pdf", ".docx", ".html")
+# The working copy of the product: only the diffs of the review's variants are committed.
+WORKING_COPY = "work/pkg/"
 DATA_EXTENSIONS = (".sas7bdat", ".sav", ".dta", ".xpt", ".parquet", ".feather", ".rds",
                    ".rda", ".rdata", ".xls", ".xlsx")
 
@@ -302,9 +303,21 @@ def linkable(root, rel):
     low = rel.lower()
     if not rel or rel.startswith(NEVER_LINKED) or low.endswith(DATA_EXTENSIONS):
         return False
-    if rel.startswith("work/pkg/") and low.endswith(COPY_EXTENSIONS):
+    if rel.startswith(WORKING_COPY) and not low.endswith(".diff"):
         return False
     return os.path.isfile(os.path.join(root, rel))
+
+
+def working_copy_sources(root, issue):
+    """Sources of one issue that lie in the working copy and are no diff: they are not
+    committed with the job, so the form cannot link them."""
+    out = []
+    for rel in re.split(r"[;,]", issue["fields"].get("sources", "")):
+        rel = re.sub(r"\s.*$", "", rel.strip()).replace("\\", "/").lstrip("./")
+        if (rel.startswith(WORKING_COPY) and not rel.lower().endswith(".diff")
+                and rel not in out and os.path.isfile(os.path.join(root, rel))):
+            out.append(rel)
+    return out
 
 
 def evidence(root, issue):

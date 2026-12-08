@@ -67,7 +67,7 @@ changes.
 | `stats-review-audit/scripts/check_coverage.py` | `audit-review/scripts/check_coverage.py` (concept) |
 | `stats-review-audit/scripts/check_generalizations.py` and its test | `audit-review/scripts/check_generalizations.py` (concept: lists the sentences and checks their dispositions, without the signed-table check and with a narrower list of exempt phrases; a `verified:` path is a file inside the job) |
 | `stats-consistency-review/SKILL.md` | `review-digest/SKILL.md` |
-| `stats-consistency-review/scripts/check_facts.py`, `check_style.py` | `review-digest/scripts/` (this suite's fields; failures-only rule limited to the issue list) |
+| `stats-consistency-review/scripts/check_facts.py`, `check_style.py` | `review-digest/scripts/` (this suite's fields; failures-only rule limited to the issue list and blind to the fix that ends an issue; the intake scan is no source of a number) |
 | `stats-consistency-review/scripts/check_issue_coverage.py`, `render_review.py` | `review-digest/scripts/check_ledger_coverage.py`, `render_digest.py` (concepts) |
 
 ## New here

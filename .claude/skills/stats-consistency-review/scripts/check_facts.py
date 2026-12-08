@@ -88,6 +88,8 @@ SKIP_DIRS = {"_versions", "bin", "tmp", "_skill", "_bulk"}
 # the digest's own saved gate outputs echo every ledger line and number —
 # never evidence for either corpus (the rest of work/ — logs — is)
 OWN_OUTPUT_DIRS = {"work/digest", "work/annotated"}
+# The intake scan lists hashes and sizes: a number found there is found by accident.
+SCAN_FILE = "review/intake-scan.json"
 # Files the render writes from the ledger: they repeat its titles and support nothing.
 RENDER_OUTPUTS = {"DISPOSITIONS.md", "REVIEWER.md"}
 NUM_RE = re.compile(r"(?<![\w.)])(-?\d[\d,]*\.?\d*)(%|pp|x|×)?")
@@ -200,6 +202,8 @@ def corpus_lines(review_dir, ledger_path):
             if os.path.splitext(name)[1].lower() not in CORPUS_EXT:
                 continue
             rel = os.path.relpath(p, review_dir)
+            if rel.replace(os.sep, "/") == SCAN_FILE:
+                continue
             try:
                 with open(p, encoding="utf-8", errors="replace") as f:
                     for i, raw in enumerate(f, 1):

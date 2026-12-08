@@ -32,6 +32,8 @@ WARN:
   - an issue's `change:` does not cover the `where:` of the findings mapped to it, or a
     finding with `where: unresolved` maps to an issue without `clarification: yes`;
   - an issue no disposition maps anything to (a finding the verdict never declared).
+COUNT: where the general comments count the issues they do not name ("two further
+  issues"), how many they must then name; a count above the issues listed fails.
 
 Default severity: the most severe over the statement rows the issue carries, directly
 or through the `bears on:` line of a mapped finding:
@@ -47,6 +49,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import issues as iss  # noqa: E402
 
 DISP = re.compile(r"`((?:ST|F|G|Q)\d+)`\s*(→|->|—|--)\s*(.+?)\s*$")
+# "two further issues leave it as it is": the opening's count of the issues it does not name
+NUMBER_WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+                "ten", "eleven", "twelve")
+FURTHER = re.compile(r"\b(" + "|".join(NUMBER_WORDS) + r"|\d+)\s+(?:further|other|remaining)\s+"
+                     r"issues?\b", re.I)
 
 
 def read_dispositions(path):
@@ -192,6 +199,20 @@ def main(argv=None):
     for q in syn["questions"]:
         if q["q"] not in answered:
             fails.append(f"question Q{q['q']} has no answer block in ISSUES.md")
+
+    # the opening's count of the issues it does not name
+    said = FURTHER.search(iss.general_comments(led))
+    if said:
+        word = said.group(1).lower()
+        n_said = NUMBER_WORDS.index(word) if word in NUMBER_WORDS else int(word)
+        total = len(led["issues"])
+        if n_said > total:
+            fails.append(f"the general comments count {n_said} further issues; the form "
+                         f"lists {total}")
+        else:
+            print(f"COUNT the general comments count {n_said} further of {total} "
+                  f"issue{'' if total == 1 else 's'}, so they name {total - n_said}: check "
+                  "that they do")
 
     for d in departures:
         print(f"DEPARTURE {d}")

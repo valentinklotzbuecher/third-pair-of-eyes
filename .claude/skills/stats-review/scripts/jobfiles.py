@@ -169,14 +169,14 @@ def product_type(assign):
 
 
 def non_patient_files(assign):
-    """Paths listed under `Non-patient files:` (comma or semicolon separated)."""
+    """Paths listed under `Non-patient files:` (comma or semicolon separated). A remark
+    in parentheses is dropped before the list is split, so it may hold a comma."""
     v = field(assign, "non_patient_files")
     if not v or v.lower() in ("none", "n/a", "not applicable"):
         return []
-    parts = re.split(r"[;,]", v)
     out = []
-    for p in parts:
-        p = re.sub(r"\(.*?\)", "", p).strip().strip("`")
+    for p in re.split(r"[;,]", re.sub(r"\([^()]*\)", "", v)):
+        p = p.strip().strip("`")
         if p:
             out.append(p)
     return out

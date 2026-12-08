@@ -72,7 +72,11 @@ Go through the product's summary, conclusions and the sections its profile names
 sentences rest on. One row per load-bearing statement, in `review/statements-REPORT.md`
 and `analysis/statements/statement-ledger.csv` (template
 `../assets/statement-ledger.csv`). For a short product keep at most 15 rows: fold
-statements that stand or fall together into one row:
+statements that stand or fall together into one row. Where the assignment asks
+whether a second document rests on the product (a summary, a note or a draft that
+quotes it), each statement of that document the question turns on is a row too, its
+`statement` opening with the document's name ("Summary: …"), rated against what the
+product establishes; a row that fails there is no fault of the product:
 
 `row_id | kind | statement | location | centrality | holds | ground | kernel |
 not_established | strongest_defence | defence_tested | status | evidence`

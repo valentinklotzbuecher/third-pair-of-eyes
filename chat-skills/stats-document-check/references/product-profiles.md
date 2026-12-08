@@ -117,5 +117,8 @@ Fields left empty in the template are recorded as empty, not guessed.
 ## `other`
 
 Randomisation-list specifications, DSMB reports, data-management checks, feasibility
-analyses. The assignment states the load-bearing statements and the governing
-documents; the review follows the closest profile above and records the choice.
+analyses, a re-analysis or audit of earlier work. The assignment states the
+load-bearing statements, the governing documents and the closest profile above. That
+profile's core checks and modules apply as far as the product has what they read; one
+whose document the product does not have (SAP adherence without a SAP) is recorded not
+applicable, with the reason.

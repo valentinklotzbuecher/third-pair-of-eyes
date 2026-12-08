@@ -85,6 +85,11 @@ UNIV_NEG = re.compile(
     r"\b(?:no|none|nothing|not a single|not one)\b"
     r"[^.]{0,80}?\bfail\w*\b", re.I)
 
+# Adaptation: the fix that ends an issue body. From `Fix:` to the end of its paragraph
+# the text tells the author what to do ("reproduce the interval with ...") and reports
+# no check.
+FIX_START = re.compile(r"(?<![\w-])Fix:")
+
 PAREN_SPAN = re.compile(r"\([^)]*\)")
 BARE_SEC = re.compile(r"§+\s*[0-9IVXivxA-Za-z]")
 INTERNAL_SEC = re.compile(
@@ -105,12 +110,14 @@ def verif_flags(path):
     Adaptation: the failures-only rule binds the `## Issues` section
     only. General comments and the answers to the assignment questions may
     confirm what the author asked to have confirmed ("the sample size of 270
-    is reproduced by an independent calculation")."""
+    is reproduced by an independent calculation"). The fix that ends an issue
+    body never flags: it is an instruction to the author."""
     skip_re = re.compile(r"^\s*(?:" + SKIP_FIELDS + r")\s*:", re.I)
     internal, lines = internal_lines(path, skip_re)
     flags = []
     fence = False
     section = ""
+    in_fix = False
     for i, ln in enumerate(lines, 1):
         stripped = ln.strip()
         if stripped.startswith("```"):
@@ -119,11 +126,19 @@ def verif_flags(path):
         h2 = re.match(r"^##\s+(.*?)\s*$", ln)
         if h2 and not fence:
             section = h2.group(1).strip().lower()
+        if not stripped or stripped.startswith("#"):
+            in_fix = False
         if section != "issues":
             continue
-        if fence or i in internal or not stripped:
+        if fence or i in internal or not stripped or in_fix:
             continue
-        for clause in CLAUSE_SPLIT.split(ln):
+        fix = FIX_START.search(ln)
+        if fix:
+            in_fix = True
+            ln_read = ln[:fix.start()]
+        else:
+            ln_read = ln
+        for clause in CLAUSE_SPLIT.split(ln_read):
             hit = VERIF_LEX.search(NOUN_REPLICATES.sub(" ", clause))
             if not hit:
                 continue

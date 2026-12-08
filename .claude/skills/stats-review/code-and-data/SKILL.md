@@ -20,7 +20,9 @@ Ground rules:
   counterexample, or a code–text mismatch cited at `file:line` whose effect on the
   printed number has been run where the code runs. Never a verbal argument.
 - **The anchor is the product's code, executed** in `work/pkg/`, every repair logged,
-  failed repairs too (under "Tried and failed" in `PROGRESS.md`).
+  failed repairs too (under "Tried and failed" in `PROGRESS.md`). The working copy is
+  not committed: a file a run writes there and a finding rests on is copied to
+  `work/results/`, and the finding's `evidence:` names the copy.
 - **A blocked check needs proof**: the exact file, command, error and attempted
   repair, or the data mode that rules it out.
 - **Verification is not reanalysis.** "The delivered code does not produce the printed
@@ -225,7 +227,8 @@ are design choices and go to the construction ledger.
 row_role | variant_class | stacked_from | perturbation_group | notes`.
 - `state`: `done` (executed and inspected) · `NONREPRODUCED` · `PROXY` (name the
   substitute and its limits) · `BLOCKED` · `DATA_NOT_SHARED` · `NOT_RUN` ·
-  `NOT_APPLICABLE`.
+  `NOT_APPLICABLE`. A check that validates in part (a test statistic reproduces, its
+  interval does not) is one row per part, each with its own state.
 - `validity`: `clean` · `unvalidated` (a review-built calculation awaiting its patch or
   input record) · `invalid` (degenerate, wrongly specified, or unable to detect what it
   tests; say which).

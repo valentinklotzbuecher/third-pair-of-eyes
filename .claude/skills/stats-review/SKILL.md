@@ -44,7 +44,7 @@ for a clarification, is decided when the consistency review is written
 | Statistical analysis plan | `sap` | estimands, analysis sets, primary and key secondary analyses, intercurrent events and missing data, sensitivity analyses, multiplicity |
 | Statistical analysis report | `report` | results, their interpretation and the conclusions, against the SAP |
 | Results manuscript | `manuscript` | abstract and conclusions, against the report and the SAP |
-| Anything else | `other` | stated in `00_ASSIGNMENT.md` |
+| Anything else | `other` | stated in `00_ASSIGNMENT.md`, with the closest profile |
 
 `references/product-profiles.md` gives each type's governing documents, core checks,
 core modules and what is out of scope.
@@ -169,7 +169,8 @@ write what they need under "Requests for the operator" in `00_INTAKE.md`.
 - **Where the job lives.** Beside the product, in the product's own repository
   (`review/<yyyy-mm-dd>_<depth>/`), committed there under the `.gitignore` that
   `new_job.py` writes: the review, its evidence and its outputs, never copies of the
-  product or its documents, literature or data. Never in the repository that holds
+  product or its documents, literature or data. Of the working copy `work/pkg/` only
+  the diffs of the review's variants are committed. Never in the repository that holds
   these skills. In data mode `shared`, activate that `.gitignore`'s shared-mode block
   before intake (gate I2).
 - **Clearance first.** Run the clearance scan before opening any file in the job
@@ -180,8 +181,9 @@ write what they need under "Requests for the operator" in `00_INTAKE.md`.
   session's, unless the operator's routing sets others) and what the run needs (on a
   two-page SSE, depth `quick` took from 23 minutes of agent time, every agent on the
   smallest model at medium reasoning effort, to an hour and three quarters, every
-  agent on the strongest at the maximum effort; `standard` took about one 5-hour
-  usage window), and wait for the go-ahead. Ask them to
+  agent on the strongest at the maximum effort; on a seven-page report with two R
+  scripts it took 21 minutes on the mid-size model at medium effort; `standard` took
+  about one 5-hour usage window), and wait for the go-ahead. Ask them to
   check their usage (`/usage`); suggest waiting when the current session window is
   largely used, and waiting or `quick` when the weekly window is above about 70%.
   Never start a second review while one runs on the same account. A run that a usage
@@ -223,7 +225,10 @@ provider, the data mode and the depth.
    ```
 
    Move files the operator dropped at the root into this layout; never rename files
-   inside `01_product/` (the source refers to them by path).
+   inside `01_product/` (the source refers to them by path). A document the product
+   cites and none of its code reads (the article it re-analyses, an earlier report)
+   lies in `02_governing/`, also where the product's folder holds it: a PDF under
+   `01_product/` counts into the size class.
 3. **Records, before any stage work.** Write `PROGRESS.md`, `AGENTS.md` and
    `00_INTAKE.md` from `assets/PROGRESS-template.md`, `assets/AGENTS-template.md` and
    `assets/INTAKE-template.md` now, from the assignment and the scan: settings, the
@@ -237,13 +242,19 @@ provider, the data mode and the depth.
    re-checks it.
 4. **Extracts.** Dump the product, the governing documents and every `lit/` work the
    review quotes with `pdftotext -layout` into `review/extracts/`; later quote checks
-   read only these.
+   read only these. A Word, RTF or HTML document is dumped with
+   `pandoc -t plain --wrap=none`; a location in it is pinned by its heading or table
+   and the extract's line (`Tables.txt l.212`).
 5. **Required.** The rendered product, or its source where no render exists. Missing
-   both stops the run. A governing document the product relies on ("as specified in
-   the protocol") and that is not in the job is requested once under "Requests for
-   the operator" in `00_INTAKE.md`; unattended, or when the assignment says it is not
-   provided, every check resting on it is `unverified-here` and the stage can still
-   be `COMPLETE`.
+   both stops the run. A product that renders to HTML or Word is also printed to PDF
+   by the operator, beside the render in `01_product/`: the print gives the pages that
+   locations are pinned to and the size class; the render stays the record. Where no
+   render was delivered and the operator renders the source for the review, the
+   assignment names that render as the record and its logs lie in `work/logs/`. A
+   governing document the product relies on ("as specified in the protocol") and that
+   is not in the job is requested once under "Requests for the operator" in
+   `00_INTAKE.md`; unattended, or when the assignment says it is not provided, every
+   check resting on it is `unverified-here` and the stage can still be `COMPLETE`.
 
 **The operator and stage agents.** Only the coordinating session talks to the
 operator, and it confirms the run (depth, data mode, expected cost) before dispatching
@@ -278,8 +289,10 @@ request in its report; the coordinator relays it.
 ```
 
 `01_product/`, `02_governing/` and `04_data/` stay untouched; runs and repairs happen
-in `work/pkg/` with every diff saved. All computation lives under `work/`, never
-`/tmp`.
+in `work/pkg/` with every diff saved (`<name>.diff`). The working copy is not
+committed apart from those diffs: what a run writes there and a finding rests on is
+copied to `work/results/`, and `sources:` and `evidence:` name that copy. All
+computation lives under `work/`, never `/tmp`.
 
 ## Data modes
 

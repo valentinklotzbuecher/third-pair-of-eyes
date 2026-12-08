@@ -485,20 +485,26 @@ def test_simple_md_bullet_continuation_stays_in_its_sentence():
     assert nested == "<ol><li>Item text<ul><li>sub one</li><li>sub two</li></ul></li><li>Next item</li></ol>"
 
 
-def test_evidence_appendix_links_only_committable_files(tmp_path):
+def test_evidence_appendix_links_only_committable_files(tmp_path, capsys):
     srcs = ("SYNTHESIS.md; work/logs/a.log L12; 01_product/example.qmd; work/pkg/x.qmd; "
-            "work/pkg/variants/v1.diff; work/missing.log; 04_data/d.csv; work/pages/p2.png")
+            "work/pkg/variants/v1.diff; work/missing.log; 04_data/d.csv; work/pages/p2.png; "
+            "work/pkg/output/table.csv; work/pkg/R/model.R")
     j = make(tmp_path, issues=ISSUES.replace("sources: SYNTHESIS.md", f"sources: {srcs}", 1))
     for rel in ("work/logs/a.log", "work/pkg/x.qmd", "work/pkg/variants/v1.diff", "04_data/d.csv",
-                "work/pages/p2.png"):
+                "work/pages/p2.png", "work/pkg/output/table.csv", "work/pkg/R/model.R"):
         write(f"{j}/{rel}", "x")
     assert render_review.main([f"{j}/ISSUES.md", "--org"]) == 0
     md = open(f"{j}/CONSISTENCY_REVIEW.md", encoding="utf-8").read()
     ev = md.split("## Evidence behind each issue", 1)[1].split("---", 1)[0]
     assert "[work/logs/a.log](work/logs/a.log)" in ev and "[SYNTHESIS.md](SYNTHESIS.md)" in ev
     assert "work/pkg/variants/v1.diff" in ev
-    for never in ("01_product", "work/pkg/x.qmd", "work/missing.log", "04_data", "work/pages"):
+    # of the working copy only a variant's diff is committed, so only that is linked
+    for never in ("01_product", "work/pkg/x.qmd", "work/missing.log", "04_data", "work/pages",
+                  "work/pkg/output", "work/pkg/R"):
         assert never not in ev
+    notes = [ln for ln in capsys.readouterr().out.splitlines() if ln.startswith("NOTE ")]
+    assert len(notes) == 3 and all("work/results/" in n for n in notes), notes
+    assert any("work/pkg/output/table.csv lies in the working copy" in n for n in notes)
     assert '<a href="work/logs/a.log">' in open(f"{j}/CONSISTENCY_REVIEW.html", encoding="utf-8").read()
     assert "[[file:work/logs/a.log][work/logs/a.log]]" in open(f"{j}/CONSISTENCY_REVIEW.org", encoding="utf-8").read()
 
@@ -876,3 +882,49 @@ def test_a_heading_mark_in_quoted_output_opens_no_issue(tmp_path):
     led = iss.read_issues(f"{j}/ISSUES.md")
     assert [i["number"] for i in led["issues"]] == [1, 2, 3]
     assert "### arm B" in led["issues"][2]["body"] and len(led["answers"]) == 2
+
+
+def test_a_number_in_the_intake_scan_is_no_source(tmp_path):
+    # the scan lists hashes and sizes; a number of the ledger found only there is not found
+    import subprocess
+    j = make(tmp_path)
+    write(f"{j}/review/extracts/01_product_example.txt", "a rate of 0.40 in Table 3\n")
+    write(f"{j}/work/logs/ss.log", "caption 0.58 text 0.57 84 1.10 0.90 93.3\n")
+    write(f"{j}/review/intake-scan.json", '{"sha256": "ab92.4cd", "size": 92.4}\n')
+    p = subprocess.run([sys.executable, os.path.join(os.path.dirname(HERE), "check_facts.py"),
+                        f"{j}/ISSUES.md", "--no-manifest"], stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT, universal_newlines=True)
+    assert p.returncode != 0 and "92.4" in p.stdout and "intake-scan" not in p.stdout, p.stdout
+    write(f"{j}/work/logs/ss.log", "caption 0.58 text 0.57 84 1.10 0.90 93.3 92.4\n")
+    p = subprocess.run([sys.executable, os.path.join(os.path.dirname(HERE), "check_facts.py"),
+                        f"{j}/ISSUES.md", "--no-manifest"], stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT, universal_newlines=True)
+    assert p.returncode == 0, p.stdout
+
+
+def test_the_fix_that_ends_an_issue_never_flags(tmp_path):
+    # a fix tells the author what to do; what stands before it is still read
+    import check_style
+    j = make(tmp_path)
+
+    def flags(text):
+        write(f"{j}/ISSUES.md", ISSUES.replace("The rate of 0.40 is stated without a source.",
+                                               text))
+        return check_style.verif_flags(f"{j}/ISSUES.md")
+
+    assert flags("The rate of 0.40 has no source. Fix: reproduce the rate from the cited\n"
+                 "trial and verify it against the registry entry.") == []
+    out = flags("The printed power reproduces exactly. Fix: recover the seed.")
+    assert len(out) == 1 and out[0][1].startswith("'reproduces' in: The printed power"), out
+
+
+def test_coverage_gate_says_what_the_openings_count_implies(tmp_path, capsys):
+    opening = "The sample size is reproduced; the control rate needs a source."
+    j = make(tmp_path, issues=ISSUES.replace(opening, opening + " Two further issues leave it "
+                                             "as it is."))
+    assert check_issue_coverage.main([f"{j}/ISSUES.md"]) == 0
+    assert ("COUNT the general comments count 2 further of 3 issues, so they name 1"
+            in capsys.readouterr().out)
+    write(f"{j}/ISSUES.md", ISSUES.replace(opening, opening + " Four further issues remain."))
+    assert check_issue_coverage.main([f"{j}/ISSUES.md"]) == 1
+    assert "count 4 further issues; the form lists 3" in capsys.readouterr().out

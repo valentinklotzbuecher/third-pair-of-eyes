@@ -655,6 +655,11 @@ def main(argv=None):
     wrong = render_problems(led)
     for w in wrong:
         print(f"RENDER {w}")
+    for lab, i in iss.form_order(led["issues"]):
+        for rel in iss.working_copy_sources(root, i):
+            print(f"NOTE {lab}: {rel} lies in the working copy, which is not committed, so "
+                  "the form does not link it; copy what the issue rests on to work/results/ "
+                  "and name that path in `sources:`")
     problems = finalize_problems(led, root)
     if wrong:
         problems.append(f"{len(wrong)} thing{'s' if len(wrong) != 1 else ''} would print wrongly "

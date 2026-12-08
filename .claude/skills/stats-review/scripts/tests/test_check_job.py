@@ -715,3 +715,27 @@ def test_shared_mode_job_keeps_work_files_out_of_commits(tmp_path, capsys):
     write(os.path.join(j, ".gitignore"), template.replace("# work/", "work/"))
     code, out = gate(j, "intake", capsys)
     assert "I2" not in out
+
+
+def test_of_the_working_copy_only_diffs_are_committed(tmp_path):
+    # the working copy holds copies of the product's files, whatever their type, and what
+    # the product's code writes there; the product's own .gitignore travels with the copy
+    import shutil
+    import subprocess
+    if not shutil.which("git"):
+        pytest.skip("git is not installed")
+    j = tmp_path / "review" / "2026-11-12_quick"
+    assert new_job.main([str(j)]) == 0
+    for rel in ("work/pkg/R/model.R", "work/pkg/report.qmd", "work/pkg/notes.md",
+                "work/pkg/output/table.csv", "work/pkg/variant_a/a.diff", "work/pkg/b.diff",
+                "work/results/table.csv", "work/logs/run.log", "01_product/report.qmd"):
+        write(str(j / rel), "x\n")
+    write(str(j / "work/pkg/.gitignore"), "output/\n")
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    out = subprocess.run(["git", "-C", str(tmp_path), "add", "-n", "."], check=True,
+                         stdout=subprocess.PIPE, universal_newlines=True).stdout
+    added = {ln.split("'")[1].split("2026-11-12_quick/", 1)[1] for ln in out.splitlines()}
+    assert {"work/pkg/variant_a/a.diff", "work/pkg/b.diff", "work/results/table.csv",
+            "work/logs/run.log", ".gitignore"} <= added
+    assert not [a for a in added if a.startswith(("work/pkg/", "01_product/"))
+                and not a.endswith(".diff")], added
