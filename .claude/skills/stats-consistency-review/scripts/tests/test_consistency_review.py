@@ -512,7 +512,14 @@ def test_evidence_appendix_links_only_committable_files(tmp_path, capsys):
 def test_render_writes_reviewer_note_and_dispositions_once(tmp_path):
     j = make(tmp_path)
     assert render_review.main([f"{j}/ISSUES.md"]) == 0
-    assert "DISPOSITIONS.md" in open(f"{j}/REVIEWER.md", encoding="utf-8").read()
+    note = open(f"{j}/REVIEWER.md", encoding="utf-8").read()
+    assert "DISPOSITIONS.md" in note and "work/annotated/" in note
+    # without an anchor no annotated copy is written, and the note names none
+    bare = tmp_path / "bare"
+    make(bare, issues=re.sub(r"(?m)^anchor:.*\n", "", ISSUES))
+    assert render_review.main([f"{bare}/ISSUES.md"]) == 0
+    note = open(f"{bare}/REVIEWER.md", encoding="utf-8").read()
+    assert "work/annotated/" not in note and "- **Check a claim**" in note
     led = iss.read_issues(f"{j}/ISSUES.md")
     disp = open(f"{j}/DISPOSITIONS.md", encoding="utf-8").read()
     for lab, i in zip(iss.form_labels(led["issues"]), led["issues"]):

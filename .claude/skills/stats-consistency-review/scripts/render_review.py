@@ -438,9 +438,7 @@ and does not replace it: you decide what goes into the form, and you sign it.
 
 - **Read** `CONSISTENCY_REVIEW.html` (or `.md`). Edit the form in `CONSISTENCY_REVIEW.org`,
   or copy what you keep into your review template.
-- **In the source**, `work/annotated/` holds a copy of the `.qmd` with a `REVIEW` comment
-  at each line an issue concerns; the comments carry the form's labels (Major 1, Minor 2).
-- **Check a claim** through the links under "Evidence behind each issue" at the end of
+{source}- **Check a claim** through the links under "Evidence behind each issue" at the end of
   the form: the scripts, logs and tables behind each number.
 - **Record your decision** on every issue in `DISPOSITIONS.md` (kept, edited or dropped,
   with a reason), then have the file checked: ask Claude Code in this folder to "check my
@@ -452,6 +450,12 @@ and does not replace it: you decide what goes into the form, and you sign it.
   you state, and changes the form only when you ask.
 """
 
+
+# Only where an issue carries an anchor: the annotate step then writes the copy.
+REVIEWER_SOURCE = """\
+- **In the source**, `work/annotated/` holds a copy of the `.qmd` with a `REVIEW` comment
+  at each line an issue concerns; the comments carry the form's labels (Major 1, Minor 2).
+"""
 
 VERIFY_RECORD = "work/digest/verify-pass.md"
 INTERNAL_FIELD = re.compile(
@@ -693,7 +697,9 @@ def main(argv=None):
         fh.write(REVIEWER_NOTE.format(
             product=led["meta"].get("product") or "the statistical product",
             version=suite_version(), depth=led["meta"].get("depth", "standard"),
-            status="final" if final else "a preview, not final"))
+            status="final" if final else "a preview, not final",
+            source=REVIEWER_SOURCE if any(i["fields"].get("anchor", "").strip()
+                                          for i in led["issues"]) else ""))
     written.append(os.path.join(root, "REVIEWER.md"))
     boxes = iss.decision(led["issues"], led["answers"])
     print("Decision: " + "; ".join(("[x] " if t else "[ ] ") + l.split(" (")[0] for t, l in boxes))
